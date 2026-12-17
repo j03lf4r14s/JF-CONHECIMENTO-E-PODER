@@ -2641,6 +2641,22 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-cover{height:290px;background:linear-gradient(145deg,#182139,#090d17);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:12px}
 .lib-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 65%,rgba(0,0,0,.25))}
 .lib-cover canvas{height:100%;max-width:100%;width:auto;object-fit:contain;box-shadow:0 14px 35px rgba(0,0,0,.5);position:relative;z-index:1}
+.lib-teeteto-cover{width:76%;height:86%;min-height:230px;position:relative;z-index:1;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at 50% 34%,#53617b 0%,#26354d 38%,#111b2d 78%);border:1px solid rgba(220,190,126,.72);box-shadow:10px 12px 25px #0009;color:#f2e4c6}
+.lib-teeteto-cover:before,.lib-teeteto-cover:after{content:"";position:absolute;border:1px solid rgba(220,190,126,.42);inset:8px;pointer-events:none}
+.lib-teeteto-cover:after{inset:14px;border-color:rgba(220,190,126,.2)}
+.teeteto-frame{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;position:relative;z-index:1;padding:10px 2px}
+.teeteto-kicker{font:700 8px/1.2 Georgia,serif;letter-spacing:.22em;color:#dfc797}
+.teeteto-symbol{height:42%;width:100%;position:relative;display:flex;align-items:center;justify-content:center}
+.teeteto-symbol:before,.teeteto-symbol:after{content:"";position:absolute;width:54px;height:54px;border:1px solid rgba(231,207,160,.75);transform:rotate(45deg)}
+.teeteto-symbol:after{width:38px;height:38px;transform:rotate(0);border-color:rgba(231,207,160,.5)}
+.teeteto-symbol span{width:18px;height:18px;border-radius:50%;background:#e6d2a8;box-shadow:0 0 22px #e6d2a866;z-index:1}
+.teeteto-symbol i,.teeteto-symbol b{position:absolute;width:76px;height:1px;background:rgba(231,207,160,.55);transform:rotate(45deg)}
+.teeteto-symbol b{transform:rotate(-45deg)}
+.teeteto-frame strong{font:700 clamp(19px,2.5vw,28px)/1 Georgia,serif;letter-spacing:.12em;color:#fff4dc;text-shadow:0 2px 12px #0008}
+.teeteto-frame small{font:italic 10px Georgia,serif;letter-spacing:.06em;color:#e3d3b3;margin-top:5px}
+.teeteto-rule{width:42%;height:1px;background:linear-gradient(90deg,transparent,#d9bd85,transparent);margin:5px 0}
+.teeteto-frame em{font:normal 9px Georgia,serif;letter-spacing:.28em;color:#e0c99e}
+.lib-dialog-cover .lib-teeteto-cover{width:78%;height:86%;min-height:300px}
 .lib-cover-placeholder{width:76%;height:86%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;background:linear-gradient(150deg,#26344b,#101728);border:1px solid rgba(201,250,81,.35);box-shadow:10px 12px 25px #0008;position:relative;z-index:1}
 .lib-cover-placeholder .ornament{color:var(--book-accent);font-size:26px;margin-bottom:18px}
 .lib-cover-placeholder strong{font-family:Georgia,serif;font-size:clamp(17px,2vw,23px);line-height:1.2;color:#fff}
@@ -2905,7 +2921,12 @@ function renderGrid(filter=""){
 }
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
 async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file}).promise}
-async function renderCover(b,container){try{const doc=await loadDocument(b);const page=await doc.getPage(1);const viewport=page.getViewport({scale:1});const maxW=container.clientWidth||220;const maxH=container.clientHeight||290;const factor=Math.min((maxW-24)/viewport.width,(maxH-24)/viewport.height,1.15);const v=page.getViewport({scale:factor*1.5});const canvas=document.createElement("canvas");canvas.width=v.width;canvas.height=v.height;canvas.style.width=(v.width/1.5)+"px";canvas.style.height=(v.height/1.5)+"px";await page.render({canvasContext:canvas.getContext("2d"),viewport:v}).promise;container.innerHTML="";container.appendChild(canvas);}catch(err){console.warn("Não foi possível renderizar a capa:",b.file,err)}}
+async function renderCover(b,container){
+ if(b.id==="teeteto"){
+  container.innerHTML='<div class="lib-teeteto-cover" role="img" aria-label="Capa ilustrada de Teeteto, de Platão"><div class="teeteto-frame"><span class="teeteto-kicker">DIÁLOGOS DE PLATÃO</span><div class="teeteto-symbol"><span></span><i></i><b></b></div><strong>TEETETO</strong><small>Sobre o conhecimento</small><div class="teeteto-rule"></div><em>PLATÃO</em></div></div>';
+  return;
+ }
+ try{const doc=await loadDocument(b);const page=await doc.getPage(1);const viewport=page.getViewport({scale:1});const maxW=container.clientWidth||220;const maxH=container.clientHeight||290;const factor=Math.min((maxW-24)/viewport.width,(maxH-24)/viewport.height,1.15);const v=page.getViewport({scale:factor*1.5});const canvas=document.createElement("canvas");canvas.width=v.width;canvas.height=v.height;canvas.style.width=(v.width/1.5)+"px";canvas.style.height=(v.height/1.5)+"px";await page.render({canvasContext:canvas.getContext("2d"),viewport:v}).promise;container.innerHTML="";container.appendChild(canvas);}catch(err){console.warn("Não foi possível renderizar a capa:",b.file,err)}}
 function showDetails(b){currentBook=b;$("modalTitle").textContent=b.title;$("modalAuthor").textContent="Por "+b.author;$("modalDescription").textContent=b.description;$("modalCategory").textContent=b.category;$("modalMeta").innerHTML=[b.translator,b.publisher,b.pages?b.pages+" páginas":"Documento PDF"].filter(Boolean).map(x=>"<span>"+escapeHtml(x)+"</span>").join("");$("modalCover").innerHTML="";const placeholder=document.createElement("div");placeholder.className="lib-cover-placeholder";placeholder.innerHTML='<span class="ornament">✦</span><strong>'+escapeHtml(b.title)+'</strong><small>'+escapeHtml(b.author)+'</small>';$("modalCover").appendChild(placeholder);renderCover(b,$("modalCover"));$("bookModal").classList.add("is-open");document.body.style.overflow="hidden"}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function closeDetails(){$("bookModal").classList.remove("is-open");document.body.style.overflow=""}
