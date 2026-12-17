@@ -2808,23 +2808,6 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
     </script>
     
 <script type="module">
-// Oculta o cabeçalho ao rolar para baixo e mostra ao voltar para cima
-const siteHeader=document.querySelector(".lib-header");
-if(siteHeader){
- let lastScrollY=window.scrollY;
- let headerTicking=false;
- const handleHeaderScroll=()=>{
-  const currentY=window.scrollY;
-  if(currentY<80){siteHeader.classList.remove("is-hidden");}
-  else if(currentY>lastScrollY+4){siteHeader.classList.add("is-hidden");}
-  else if(currentY<lastScrollY-4){siteHeader.classList.remove("is-hidden");}
-  lastScrollY=currentY;
-  headerTicking=false;
- };
- window.addEventListener("scroll",()=>{
-  if(!headerTicking){window.requestAnimationFrame(handleHeaderScroll);headerTicking=true;}
- },{passive:true});
-}
 const books = [
  {id:"arte-da-guerra",title:"A Arte da Guerra",author:"Sun Tzu",translator:"Tradução, introdução e notas: Givaldo Alves",publisher:"Baixe Livros",pages:181,category:"Estratégia",file:"./livros/arte-da-guerra.pdf",description:"Um dos mais conhecidos tratados sobre estratégia. A obra de Sun Tzu aborda planejamento, liderança, conhecimento do adversário, disciplina e tomada de decisões, com reflexões que atravessaram séculos e passaram a ser aplicadas também à vida, aos negócios e à gestão."},
  {id:"maximas-principais",title:"Máximas principais",author:"Epicuro",translator:"",publisher:"Baixe Livros",pages:null,category:"Filosofia",file:"./livros/maximas-principais.pdf",description:"Uma seleção de pensamentos fundamentais de Epicuro sobre filosofia, ética, justiça, felicidade e a busca por uma vida tranquila. O texto apresenta ideias centrais do epicurismo e convida à reflexão sobre os desejos, a amizade e a serenidade."},
@@ -2930,6 +2913,26 @@ root.innerHTML=`
  <div class="reader-stage" id="readerStage"><div class="reader-loading" id="readerLoading">Preparando texto para leitura...</div><article class="reader-ebook" id="readerEbook"></article></div>
  <div class="reader-status" id="readerStatus">Leitura confortável em qualquer tela.</div>
 </section>`;
+
+// Ativa o comportamento depois que o cabeçalho foi criado em root.innerHTML.
+const siteHeader=root.querySelector(".lib-header");
+if(siteHeader){
+ let lastScrollY=window.scrollY || document.documentElement.scrollTop || 0;
+ let headerTicking=false;
+ const handleHeaderScroll=()=>{
+  const currentY=window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+  if(currentY<80){siteHeader.classList.remove("is-hidden");}
+  else if(currentY>lastScrollY+2){siteHeader.classList.add("is-hidden");}
+  else if(currentY<lastScrollY-2){siteHeader.classList.remove("is-hidden");}
+  lastScrollY=currentY;
+  headerTicking=false;
+ };
+ const onHeaderScroll=()=>{
+  if(!headerTicking){window.requestAnimationFrame(handleHeaderScroll);headerTicking=true;}
+ };
+ window.addEventListener("scroll",onHeaderScroll,{passive:true});
+ document.addEventListener("scroll",onHeaderScroll,{passive:true,capture:true});
+}
 const grid=document.getElementById("bookGrid");
 let pdfjs=null,currentBook=null,pdfDoc=null,pageNum=1,scale=1,renderTask=null,pageObserver=null,renderedPages=new Set(),pageTextCache=new Map(),readerSearchMatches=[];
 const $=id=>document.getElementById(id);
