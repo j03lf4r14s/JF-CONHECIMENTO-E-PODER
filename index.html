@@ -2762,10 +2762,11 @@ root.innerHTML=`
  </div>
 </div>
 <section class="lib-reader" id="reader" data-theme="dark" aria-label="Leitor de livros">
+ <button id="readerClose" class="reader-exit" type="button" aria-label="Voltar à biblioteca" title="Voltar à biblioteca">×</button>
  <div class="reader-bar">
   <div class="reader-title" id="readerTitle">Leitor</div>
   <div class="reader-tools">
-   <button id="readerClose">✕ Fechar</button><button id="readerOriginalPdf">Ver PDF original</button>
+   <button id="readerOriginalPdf">Ver PDF original</button>
    <button id="fontDown" aria-label="Diminuir fonte">A−</button><button id="fontUp" aria-label="Aumentar fonte">A+</button>
    <button id="themeLight">Claro</button><button id="themeSepia">Sépia</button><button id="themeDark">Escuro</button>
    <input id="readerSearchInput" type="search" placeholder="Buscar no livro..." aria-label="Buscar texto no livro"><button id="readerSearchBtn">Buscar</button>
@@ -3005,3 +3006,10 @@ renderGrid();
 #reader .original-pdf-canvas{display:block;width:100%;height:auto;max-width:100%;margin:0 auto;background:#fff;}
 #reader .reader-stage{padding:16px 12px 36px!important;}
 @media(max-width:650px){#reader .reader-stage{padding:8px 4px 24px!important;}#reader .original-pdf-page{width:100%;margin-bottom:10px;}}
+
+<style>
+/* Botão de retorno sempre visível no modo de leitura imersiva */
+#reader .reader-exit{position:fixed;top:14px;right:16px;z-index:10020;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(20,27,42,.94);color:#fff;font:300 30px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:background .2s,transform .2s;}
+#reader .reader-exit:hover{background:#c9fa51;color:#080b12;transform:scale(1.06);}
+@media(max-width:650px){#reader .reader-exit{top:10px;right:10px;width:40px;height:40px;}}
+</style>
