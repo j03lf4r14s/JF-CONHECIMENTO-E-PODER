@@ -2716,6 +2716,19 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 #reader .reader-ebook p:first-of-type{text-indent:0;}
 #reader .reader-loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--reading-bg,#171717);padding:24px;}
 @media(max-width:650px){#reader .reader-stage{padding:5vh 22px 9vh!important;}#reader .reader-ebook{font-size:var(--reading-size,19px);line-height:1.85;}#reader .reader-ebook p{text-align:left;}}
+
+
+/* Ajustes do leitor PDF e botão de retorno */
+/* Leitura fiel: renderiza as páginas do PDF sem reconstruir o texto */
+#reader .reader-ebook{width:100%;max-width:none;margin:0 auto;font-size:initial;line-height:normal;letter-spacing:normal;word-spacing:normal;}
+#reader .original-pdf-page{width:min(100%,760px);min-height:300px;margin:0 auto 18px;padding:0;background:#fff;box-shadow:0 2px 16px rgba(0,0,0,.18);overflow:hidden;}
+#reader .original-pdf-canvas{display:block;width:100%;height:auto;max-width:100%;margin:0 auto;background:#fff;}
+#reader .reader-stage{padding:16px 12px 36px!important;}
+@media(max-width:650px){#reader .reader-stage{padding:8px 4px 24px!important;}#reader .original-pdf-page{width:100%;margin-bottom:10px;}}
+/* Botão de retorno sempre visível no modo de leitura imersiva */
+#reader .reader-exit{position:fixed;top:14px;right:16px;z-index:10020;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(20,27,42,.94);color:#fff;font:300 30px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:background .2s,transform .2s;}
+#reader .reader-exit:hover{background:#c9fa51;color:#080b12;transform:scale(1.06);}
+@media(max-width:650px){#reader .reader-exit{top:10px;right:10px;width:40px;height:40px;}}
 </style></head>
   <body>
     <div id="root"></div>
@@ -2998,18 +3011,3 @@ renderGrid();
 </script>
   </body>
 </html>
-
-
-/* Leitura fiel: renderiza as páginas do PDF sem reconstruir o texto */
-#reader .reader-ebook{width:100%;max-width:none;margin:0 auto;font-size:initial;line-height:normal;letter-spacing:normal;word-spacing:normal;}
-#reader .original-pdf-page{width:min(100%,760px);min-height:300px;margin:0 auto 18px;padding:0;background:#fff;box-shadow:0 2px 16px rgba(0,0,0,.18);overflow:hidden;}
-#reader .original-pdf-canvas{display:block;width:100%;height:auto;max-width:100%;margin:0 auto;background:#fff;}
-#reader .reader-stage{padding:16px 12px 36px!important;}
-@media(max-width:650px){#reader .reader-stage{padding:8px 4px 24px!important;}#reader .original-pdf-page{width:100%;margin-bottom:10px;}}
-
-<style>
-/* Botão de retorno sempre visível no modo de leitura imersiva */
-#reader .reader-exit{position:fixed;top:14px;right:16px;z-index:10020;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(20,27,42,.94);color:#fff;font:300 30px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:background .2s,transform .2s;}
-#reader .reader-exit:hover{background:#c9fa51;color:#080b12;transform:scale(1.06);}
-@media(max-width:650px){#reader .reader-exit{top:10px;right:10px;width:40px;height:40px;}}
-</style>
