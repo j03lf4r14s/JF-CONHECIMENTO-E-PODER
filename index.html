@@ -2782,6 +2782,46 @@ async function renderCover(b,container){try{const doc=await loadDocument(b);cons
 function showDetails(b){currentBook=b;$("modalTitle").textContent=b.title;$("modalAuthor").textContent="Por "+b.author;$("modalDescription").textContent=b.description;$("modalCategory").textContent=b.category;$("modalMeta").innerHTML=[b.translator,b.publisher,b.pages?b.pages+" páginas":"Documento PDF"].filter(Boolean).map(x=>"<span>"+escapeHtml(x)+"</span>").join("");$("modalCover").innerHTML="";const placeholder=document.createElement("div");placeholder.className="lib-cover-placeholder";placeholder.innerHTML='<span class="ornament">✦</span><strong>'+escapeHtml(b.title)+'</strong><small>'+escapeHtml(b.author)+'</small>';$("modalCover").appendChild(placeholder);renderCover(b,$("modalCover"));$("bookModal").classList.add("is-open");document.body.style.overflow="hidden"}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function closeDetails(){$("bookModal").classList.remove("is-open");document.body.style.overflow=""}
+function organizePdfText(content){
+ const items=(content.items||[]).filter(item=>typeof item.str==="string"&&item.str.trim()&&item.transform);
+ if(!items.length)return [];
+ const positioned=items.map(item=>({text:item.str.trim(),x:item.transform[4],y:item.transform[5],height:Math.abs(item.transform[3])||10,width:item.width||0}));
+ positioned.sort((a,b)=>b.y-a.y||a.x-b.x);
+ const lines=[];
+ for(const item of positioned){
+  let line=lines.find(candidate=>Math.abs(candidate.y-item.y)<=Math.max(2.5,Math.min(candidate.height,item.height)*.32));
+  if(!line){line={y:item.y,height:item.height,items:[]};lines.push(line)}
+  line.items.push(item);line.height=Math.max(line.height,item.height);
+ }
+ lines.sort((a,b)=>b.y-a.y);
+ const cleanLines=lines.map(line=>{
+  line.items.sort((a,b)=>a.x-b.x);
+  let text="",previous=null;
+  for(const item of line.items){
+   if(previous){
+    const gap=item.x-(previous.x+previous.width);
+    const space=gap>Math.max(1.5,line.height*.12)?" ":"";
+    text+=space;
+   }
+   text+=item.text;previous=item;
+  }
+  return {text:text.replace(/\\s+/g," ").trim(),y:line.y,height:line.height};
+ }).filter(line=>line.text);
+ const paragraphs=[];let buffer="",last=null;
+ for(const line of cleanLines){
+  if(last){
+   const gap=last.y-line.y;
+   const lineHeight=Math.max(last.height,line.height,8);
+   const newParagraph=gap>lineHeight*1.65;
+   if(newParagraph&&buffer.trim()){paragraphs.push(buffer.trim());buffer=""}
+   else if(buffer&&!/[\\-–]$/.test(buffer)){buffer+=" "}
+   else if(buffer.endsWith("-")){buffer=buffer.slice(0,-1)}
+  }
+  buffer+=line.text;last=line;
+ }
+ if(buffer.trim())paragraphs.push(buffer.trim());
+ return paragraphs.map(p=>p.replace(/\\s+/g," ").trim()).filter(Boolean);
+}
 async function openReader(b){
  currentBook=b;closeDetails();$("reader").classList.add("is-open");document.body.style.overflow="hidden";
  if($("reader").requestFullscreen){$("reader").requestFullscreen().catch(()=>{});}
@@ -2794,14 +2834,8 @@ async function openReader(b){
   const sections=[];
   for(let n=1;n<=pdfDoc.numPages;n++){
    const page=await pdfDoc.getPage(n);const content=await page.getTextContent();
-   const raw=content.items.map(item=>item.str||"").join(" ").replace(/\\s+/g," ").trim();
-   if(raw){
-    const chunks=raw.split(/(?<=[.!?])\\s+(?=[A-ZÀ-Ú0-9“"'])/u).filter(Boolean);
-    const paragraphs=[];let buffer="";
-    for(const part of chunks){buffer+=(buffer?" ":"")+part;if(buffer.length>650){paragraphs.push(buffer);buffer=""}}
-    if(buffer)paragraphs.push(buffer);
-    sections.push({page:n,paragraphs});
-   }
+   const paragraphs=organizePdfText(content);
+   if(paragraphs.length)sections.push({page:n,paragraphs});
   }
   if(!sections.length){
    $("readerLoading").textContent="Este PDF não possui texto selecionável. Use “Ver PDF original” para consultar as páginas digitalizadas.";
