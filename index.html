@@ -2860,6 +2860,16 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
  .lib-featured{grid-template-columns:1fr 1fr;padding:24px 18px;gap:12px}
 }
 
+
+/* Ajustes de fluidez: reduzem efeitos caros sem mudar o visual da biblioteca. */
+.lib-header{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lib-card{-webkit-backdrop-filter:none;backdrop-filter:none;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.lib-card:hover{box-shadow:0 10px 24px rgba(0,0,0,.24)}
+.lib-modal{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.lib-featured-book{transition:transform .35s ease,filter .35s ease,opacity .35s ease}
+@media(hover:none){.lib-card:hover{transform:none;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.lib-card,.lib-featured-book,.lib-header{transition:none!important;animation:none!important}}
+
 </style></head>
   <body>
     <div id="root"></div>
@@ -3143,10 +3153,12 @@ async function openReader(b){
   const renderVisible=async()=>{
    const top=stage.scrollTop;
    const bottom=top+stage.clientHeight;
+   const visiblePages=[];
    for(const p of pages){
     const el=$("ebook-page-"+p.page);
-    if(el&&el.offsetTop<bottom+stage.clientHeight*1.5&&el.offsetTop+el.offsetHeight>top-stage.clientHeight*1.5)await renderOriginalPage(p);
+    if(el&&el.offsetTop<bottom+stage.clientHeight*1.5&&el.offsetTop+el.offsetHeight>top-stage.clientHeight*1.5)visiblePages.push(p);
    }
+   await Promise.all(visiblePages.map(renderOriginalPage));
    updateEbookProgress();
   };
   pages.forEach(p=>{
