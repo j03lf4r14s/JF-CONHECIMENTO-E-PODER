@@ -2837,33 +2837,77 @@ function organizePdfText(content){
  return paragraphs.map(p=>p.replace(/\\s+/g," ").replace(/\\s+([,.;:!?])/g,"$1").trim()).filter(Boolean);
 }
 async function openReader(b){
- currentBook=b;closeDetails();$("reader").classList.add("is-open");document.body.style.overflow="hidden";
- if($("reader").requestFullscreen){$("reader").requestFullscreen().catch(()=>{});}
- $("readerTitle").textContent=b.title;$("readerLoading").hidden=false;$("readerLoading").textContent="Extraindo o texto do livro...";
- $("readerEbook").innerHTML="";$("readerStatus").textContent="Preparando uma versão adaptável para leitura...";
+ currentBook=b;
+ closeDetails();
+ const reader=$("reader");
+ reader.classList.add("is-open");
+ document.body.style.overflow="hidden";
+ if(reader.requestFullscreen){reader.requestFullscreen().catch(()=>{});}
+ $("readerTitle").textContent=b.title;
+ $("readerLoading").hidden=false;
+ $("readerLoading").textContent="Abrindo o documento original...";
+ $("readerEbook").innerHTML="";
+ $("readerStatus").textContent="Exibindo as páginas originais do PDF, sem alterar o texto.";
  pageNum=1;
  try{
   pdfDoc=await loadDocument(b);
   const saved=Number(localStorage.getItem("dgm-reading-"+b.id)||1);
-  const sections=[];
+  const pages=[];
   for(let n=1;n<=pdfDoc.numPages;n++){
-   const page=await pdfDoc.getPage(n);const content=await page.getTextContent();
-   const paragraphs=organizePdfText(content);
-   if(paragraphs.length)sections.push({page:n,paragraphs});
+   const page=await pdfDoc.getPage(n);
+   const viewport=page.getViewport({scale:1});
+   pages.push({page:n,width:viewport.width,height:viewport.height});
   }
-  if(!sections.length){
-   $("readerLoading").textContent="Este PDF não possui texto selecionável. Use “Ver PDF original” para consultar as páginas digitalizadas.";
-   $("readerStatus").textContent="Não foi possível converter este arquivo em texto refluível.";
-   return;
-  }
-  $("readerEbook").innerHTML=sections.map(s=>'<section class="ebook-source-page" id="ebook-page-'+s.page+'" data-page="'+s.page+'"><div class="ebook-page-label">Trecho do PDF · página '+s.page+'</div>'+s.paragraphs.map(p=>'<p>'+escapeHtml(p)+'</p>').join("")+'</section>').join("");
+  $("readerEbook").innerHTML=pages.map(p=>'<section class="ebook-source-page original-pdf-page" id="ebook-page-'+p.page+'" data-page="'+p.page+'"><canvas class="original-pdf-canvas" aria-label="Página '+p.page+' do documento original"></canvas></section>').join("");
   $("readerLoading").hidden=true;
-  $("readerStatus").textContent="Texto adaptado à tela · "+pdfDoc.numPages+" páginas de origem · progresso salvo neste dispositivo.";
-  setReaderFont(Number(localStorage.getItem("dgm-font-size")||20));
-  $("readerStage").scrollTop=0;
-  if(saved>1){const target=$("ebook-page-"+saved);if(target)target.scrollIntoView({block:"start"})}
+  const renderOriginalPage=async p=>{
+   const wrap=$("ebook-page-"+p.page);
+   if(!wrap||wrap.dataset.rendered==="yes")return;
+   wrap.dataset.rendered="yes";
+   try{
+    const page=await pdfDoc.getPage(p.page);
+    const available=Math.max(280,$("readerStage").clientWidth-32);
+    const fit=Math.min(available/p.width,1.6);
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const viewport=page.getViewport({scale:fit*dpr});
+    const canvas=wrap.querySelector("canvas");
+    canvas.width=Math.ceil(viewport.width);
+    canvas.height=Math.ceil(viewport.height);
+    canvas.style.width=(viewport.width/dpr)+"px";
+    canvas.style.height=(viewport.height/dpr)+"px";
+    await page.render({canvasContext:canvas.getContext("2d",{alpha:false}),viewport}).promise;
+   }catch(err){wrap.dataset.rendered="";console.error("Falha ao renderizar página original",p.page,err);}
+  };
+  const stage=$("readerStage");
+  const renderVisible=async()=>{
+   const top=stage.scrollTop;
+   const bottom=top+stage.clientHeight;
+   for(const p of pages){
+    const el=$("ebook-page-"+p.page);
+    if(el&&el.offsetTop<bottom+stage.clientHeight*1.5&&el.offsetTop+el.offsetHeight>top-stage.clientHeight*1.5)await renderOriginalPage(p);
+   }
+   updateEbookProgress();
+  };
+  pages.forEach(p=>{
+   const el=$("ebook-page-"+p.page);
+   const width=Math.min(Math.max(280,stage.clientWidth-32),760);
+   el.style.width=width+"px";
+   el.style.minHeight=(width*p.height/p.width)+"px";
+  });
+  stage.onscroll=()=>{renderVisible();};
+  await renderVisible();
+  if(saved>1){
+   const target=$("ebook-page-"+saved);
+   if(target){target.scrollIntoView({block:"start"});await renderVisible();}
+  }
+  $("readerStatus").textContent="PDF original · "+pdfDoc.numPages+" páginas · conteúdo e diagramação preservados.";
   updateEbookProgress();
- }catch(err){$("readerLoading").hidden=false;$("readerLoading").textContent="Não foi possível carregar o livro. Confira se o PDF está disponível na pasta livros/."; $("readerStatus").textContent="Falha ao abrir o arquivo.";console.error(err)}
+ }catch(err){
+  $("readerLoading").hidden=false;
+  $("readerLoading").textContent="Não foi possível abrir o PDF original. Confira se o arquivo está disponível na pasta livros/.";
+  $("readerStatus").textContent="Falha ao abrir o documento.";
+  console.error(err);
+ }
 }
 function setReaderFont(size){const safe=Math.max(15,Math.min(30,size));$("readerEbook").style.setProperty("--reading-size",safe+"px");localStorage.setItem("dgm-font-size",String(safe))}
 function setReaderTheme(theme){$("reader").dataset.theme=theme;localStorage.setItem("dgm-reading-theme",theme)}
@@ -2953,3 +2997,11 @@ renderGrid();
 </script>
   </body>
 </html>
+
+
+/* Leitura fiel: renderiza as páginas do PDF sem reconstruir o texto */
+#reader .reader-ebook{width:100%;max-width:none;margin:0 auto;font-size:initial;line-height:normal;letter-spacing:normal;word-spacing:normal;}
+#reader .original-pdf-page{width:min(100%,760px);min-height:300px;margin:0 auto 18px;padding:0;background:#fff;box-shadow:0 2px 16px rgba(0,0,0,.18);overflow:hidden;}
+#reader .original-pdf-canvas{display:block;width:100%;height:auto;max-width:100%;margin:0 auto;background:#fff;}
+#reader .reader-stage{padding:16px 12px 36px!important;}
+@media(max-width:650px){#reader .reader-stage{padding:8px 4px 24px!important;}#reader .original-pdf-page{width:100%;margin-bottom:10px;}}
