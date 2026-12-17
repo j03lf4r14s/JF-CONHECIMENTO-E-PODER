@@ -2625,6 +2625,16 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-search input{width:100%;border:1px solid var(--book-line);border-radius:13px;background:#0c1120;color:var(--book-ink);padding:13px 15px 13px 42px;outline:none}
 .lib-search input:focus{border-color:rgba(201,250,81,.65);box-shadow:0 0 0 3px rgba(201,250,81,.08)}
 .lib-search span{position:absolute;left:14px;top:11px;color:var(--book-muted);font-size:18px}
+.lib-filters{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:-4px 0 28px;padding:16px;border:1px solid var(--book-line);border-radius:15px;background:rgba(17,23,40,.58)}
+.lib-filter-field{display:flex;flex-direction:column;gap:7px;min-width:190px;color:var(--book-muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.lib-filter-field select{width:100%;min-height:42px;padding:10px 36px 10px 12px;border:1px solid var(--book-line);border-radius:10px;background:#0c1120;color:var(--book-ink);font:inherit;font-size:13px;letter-spacing:normal;text-transform:none;outline:none}
+.lib-filter-field select:focus{border-color:rgba(201,250,81,.65);box-shadow:0 0 0 3px rgba(201,250,81,.08)}
+.lib-filter-count{margin-left:auto;padding:0 2px 11px;color:var(--book-muted);font-size:12px}
+.lib-author-group{margin:0 0 42px}
+.lib-author-heading{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--book-line)}
+.lib-author-heading h3{font-size:18px;font-weight:800;color:var(--book-ink);margin:0}
+.lib-author-heading span{font-size:11px;color:var(--book-accent);border:1px solid rgba(201,250,81,.25);border-radius:99px;padding:4px 9px}
+.lib-empty{padding:35px 18px;text-align:center;color:var(--book-muted);border:1px dashed var(--book-line);border-radius:14px}
 .lib-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
 .lib-card{min-width:0;border:1px solid var(--book-line);border-radius:18px;overflow:hidden;background:linear-gradient(155deg,rgba(20,28,47,.96),rgba(10,14,24,.98));transition:transform .22s,border-color .22s,box-shadow .22s;cursor:pointer}
 .lib-card:hover{transform:translateY(-6px);border-color:rgba(201,250,81,.5);box-shadow:0 18px 44px rgba(0,0,0,.35),0 0 25px rgba(201,250,81,.06)}
@@ -2830,7 +2840,12 @@ root.innerHTML=`
   <div class="lib-section-head"><div><div class="lib-kicker">Explore a coleção</div><h2>Catálogo de livros</h2><p>Selecione uma capa para conhecer a obra e começar a leitura.</p></div>
    <label class="lib-search"><span>⌕</span><input id="bookSearch" type="search" placeholder="Buscar por título ou autor..." aria-label="Buscar livros"></label>
   </div>
-  <div class="lib-grid" id="bookGrid"></div>
+  <div class="lib-filters" aria-label="Filtros do catálogo">
+   <label class="lib-filter-field"><span>Categoria</span><select id="categoryFilter" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select></label>
+   <label class="lib-filter-field"><span>Autor</span><select id="authorFilter" aria-label="Filtrar por autor"><option value="">Todos os autores</option></select></label>
+   <div class="lib-filter-count" id="catalogCount" aria-live="polite"></div>
+  </div>
+  <div id="bookGrid"></div>
  </main>
  <footer class="lib-footer"><div class="lib-wrap">JF Conhecimento e Poder · Um espaço para leitura, conhecimento e novas descobertas.</div></footer>
 </div>
@@ -2863,7 +2878,26 @@ const $=id=>document.getElementById(id);
 function cardMarkup(b){return `<article class="lib-card" data-book="${b.id}" tabindex="0" role="button" aria-label="Ver detalhes de ${b.title}">
  <div class="lib-cover" id="cover-${b.id}"><div class="lib-cover-placeholder"><span class="ornament">✦</span><strong>${b.title}</strong><small>${b.author}</small></div></div>
  <div class="lib-card-body"><span class="lib-tag">${b.category}</span><h3>${b.title}</h3><div class="lib-author">${b.author}</div><div class="lib-card-foot"><span>${b.pages?b.pages+" páginas":"PDF disponível"}</span><span class="lib-open-label">Ver livro ↗</span></div></div></article>`}
-function renderGrid(filter=""){const q=filter.trim().toLocaleLowerCase("pt-BR");const list=books.filter(b=>(b.title+" "+b.author+" "+b.category).toLocaleLowerCase("pt-BR").includes(q));grid.innerHTML=list.length?list.map(cardMarkup).join(""):'<div class="lib-empty">Nenhum livro encontrado com esse termo.</div>';list.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});renderCover(b,$("cover-"+b.id));});}
+function setupCatalogFilters(){
+ const categories=[...new Set(books.map(b=>b.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ const authors=[...new Set(books.map(b=>b.author).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ categories.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;$("categoryFilter").appendChild(option)});
+ authors.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;$("authorFilter").appendChild(option)});
+ $("categoryFilter").addEventListener("change",()=>renderGrid($("bookSearch").value));
+ $("authorFilter").addEventListener("change",()=>renderGrid($("bookSearch").value));
+}
+function renderGrid(filter=""){
+ const q=filter.trim().toLocaleLowerCase("pt-BR");
+ const category=$("categoryFilter").value;
+ const author=$("authorFilter").value;
+ const list=books.filter(b=>(!category||b.category===category)&&(!author||b.author===author)&&(b.title+" "+b.author+" "+b.category).toLocaleLowerCase("pt-BR").includes(q));
+ $("catalogCount").textContent=list.length+" de "+books.length+" livros";
+ if(!list.length){grid.innerHTML='<div class="lib-empty">Nenhum livro encontrado com esses filtros.</div>';return}
+ const groups=new Map();
+ list.forEach(book=>{if(!groups.has(book.author))groups.set(book.author,[]);groups.get(book.author).push(book)});
+ grid.innerHTML=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt-BR")).map(([name,items])=>'<section class="lib-author-group"><div class="lib-author-heading"><h3>'+escapeHtml(name)+'</h3><span>'+items.length+(items.length===1?' livro':' livros')+'</span></div><div class="lib-grid">'+items.map(cardMarkup).join("")+'</div></section>').join("");
+ list.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');if(!el)return;el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});renderCover(b,$("cover-"+b.id));});
+}
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
 async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file}).promise}
 async function renderCover(b,container){try{const doc=await loadDocument(b);const page=await doc.getPage(1);const viewport=page.getViewport({scale:1});const maxW=container.clientWidth||220;const maxH=container.clientHeight||290;const factor=Math.min((maxW-24)/viewport.width,(maxH-24)/viewport.height,1.15);const v=page.getViewport({scale:factor*1.5});const canvas=document.createElement("canvas");canvas.width=v.width;canvas.height=v.height;canvas.style.width=(v.width/1.5)+"px";canvas.style.height=(v.height/1.5)+"px";await page.render({canvasContext:canvas.getContext("2d"),viewport:v}).promise;container.innerHTML="";container.appendChild(canvas);}catch(err){console.warn("Não foi possível renderizar a capa:",b.file,err)}}
@@ -3075,6 +3109,7 @@ $("readerStage").addEventListener("scroll",updateEbookProgress);
 document.addEventListener("keydown",e=>{if($("reader").classList.contains("is-open")){if(e.key==="Escape")closeReader()}else if(e.key==="Escape")closeDetails()});
 $("reader").dataset.theme=localStorage.getItem("dgm-reading-theme")||"dark";
 $("bookTotal").textContent=String(books.length).padStart(2,"0");
+setupCatalogFilters();
 renderGrid();
 function setupFeaturedBooks(){
  const orbit=$("featuredBooks");
