@@ -2668,10 +2668,19 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .reader-tools button{border:1px solid #34405a;background:#1a2438;color:#f4f6fb;border-radius:9px;padding:8px 11px;cursor:pointer;font-size:13px}
 .reader-tools button:disabled{opacity:.35;cursor:not-allowed}
 .reader-count{font-size:12px;color:#b4bdcf;min-width:75px;text-align:center}
-.reader-stage{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:22px;background:#080b12}
-.reader-page-wrap{margin:auto;max-width:100%;display:flex;justify-content:center}
-#readerCanvas{display:block;max-width:100%;height:auto;box-shadow:0 12px 45px #0009;background:#fff}
-.reader-loading{color:#c9fa51;margin:auto;font-size:13px}
+.reader-stage{flex:1;min-height:0;overflow:auto;display:block;padding:22px 12px 40px;background:#080b12;scroll-behavior:smooth}
+.reader-pages{width:100%;display:flex;flex-direction:column;align-items:center;gap:22px}
+.reader-page{position:relative;flex:none;background:#fff;box-shadow:0 12px 45px #0009;overflow:hidden;max-width:100%}
+.reader-page canvas{display:block;width:100%;height:100%}
+.reader-page-number{position:absolute;right:10px;bottom:8px;background:rgba(8,11,18,.72);color:#fff;padding:4px 8px;border-radius:6px;font:11px Arial,sans-serif;z-index:2}
+.reader-loading{color:#c9fa51;text-align:center;padding:30px;font-size:13px}
+.reader-progress{height:3px;background:#263149;flex:none}
+.reader-progress span{height:100%;display:block;width:0;background:#c9fa51;transition:width .15s}
+.reader-status{height:25px;flex:none;color:#8792a9;background:#101727;text-align:center;font:10px/25px Arial,sans-serif}
+.reader-tools input{min-width:60px;width:78px;border:1px solid #34405a;background:#0b1220;color:#fff;border-radius:8px;padding:8px;font-size:12px}
+.reader-tools input[type=search]{width:160px}
+.reader-tools button.active{border-color:#c9fa51;color:#c9fa51}
+@media(max-width:650px){.reader-bar{gap:6px}.reader-tools{justify-content:center;flex-wrap:wrap}.reader-tools input[type=search]{width:125px}.reader-stage{padding:10px 5px 25px}.reader-pages{gap:12px}.reader-status{font-size:9px}}
 @media(max-width:900px){.lib-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.lib-cover{height:260px}}
 @media(max-width:650px){.lib-wrap{width:min(100% - 28px,1180px)}.lib-top{height:66px}.lib-nav{display:none}.lib-hero{padding:55px 0 30px}.lib-section-head{align-items:stretch;flex-direction:column}.lib-search{width:100%}.lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.lib-cover{height:220px;padding:8px}.lib-card-body{padding:12px}.lib-card h3{font-size:14px}.lib-dialog-grid{grid-template-columns:1fr;gap:18px;padding:22px}.lib-dialog-cover{min-height:210px;max-height:270px}.lib-dialog-cover canvas{max-height:250px}.lib-dialog-copy h2{font-size:27px}.reader-bar{flex-wrap:wrap;justify-content:center;padding:9px}.reader-title{width:100%;text-align:center}.reader-stage{padding:8px}.reader-tools button{padding:8px 9px}}
 @media(max-width:370px){.lib-grid{grid-template-columns:1fr 1fr}.lib-cover{height:190px}}
@@ -2715,13 +2724,27 @@ root.innerHTML=`
  </div>
 </div>
 <section class="lib-reader" id="reader" aria-label="Leitor de livros">
- <div class="reader-bar"><div class="reader-title" id="readerTitle">Leitor</div><div class="reader-tools">
-  <button id="readerClose">✕ Fechar</button><button id="prevPage" aria-label="Página anterior">←</button><span class="reader-count" id="pageCount">— / —</span><button id="nextPage" aria-label="Próxima página">→</button><button id="zoomOut" aria-label="Diminuir zoom">−</button><button id="zoomIn" aria-label="Aumentar zoom">+</button>
- </div></div>
- <div class="reader-stage" id="readerStage"><div class="reader-loading" id="readerLoading">Carregando livro...</div><canvas id="readerCanvas" hidden></canvas></div>
+ <div class="reader-bar">
+  <div class="reader-title" id="readerTitle">Leitor</div>
+  <div class="reader-tools">
+   <button id="readerClose">✕ Fechar</button>
+   <button id="prevPage" aria-label="Página anterior">←</button>
+   <span class="reader-count" id="pageCount">— / —</span>
+   <button id="nextPage" aria-label="Próxima página">→</button>
+   <button id="zoomOut" aria-label="Diminuir zoom">−</button>
+   <button id="zoomIn" aria-label="Aumentar zoom">+</button>
+   <input id="readerPageInput" type="number" min="1" value="1" aria-label="Ir para página" title="Número da página">
+   <button id="goReaderPage">Ir</button>
+   <input id="readerSearchInput" type="search" placeholder="Buscar no livro..." aria-label="Buscar texto no livro">
+   <button id="readerSearchBtn">Buscar</button>
+  </div>
+ </div>
+ <div class="reader-progress"><span id="readerProgress"></span></div>
+ <div class="reader-stage" id="readerStage"><div class="reader-loading" id="readerLoading">Carregando livro completo...</div><div class="reader-pages" id="readerPages"></div></div>
+ <div class="reader-status" id="readerStatus">Carregue o livro para começar a leitura.</div>
 </section>`;
 const grid=document.getElementById("bookGrid");
-let pdfjs=null,currentBook=null,pdfDoc=null,pageNum=1,scale=1.15,renderTask=null;
+let pdfjs=null,currentBook=null,pdfDoc=null,pageNum=1,scale=1,renderTask=null,pageObserver=null,renderedPages=new Set(),pageTextCache=new Map(),readerSearchMatches=[];
 const $=id=>document.getElementById(id);
 function cardMarkup(b){return `<article class="lib-card" data-book="${b.id}" tabindex="0" role="button" aria-label="Ver detalhes de ${b.title}">
  <div class="lib-cover" id="cover-${b.id}"><div class="lib-cover-placeholder"><span class="ornament">✦</span><strong>${b.title}</strong><small>${b.author}</small></div></div>
@@ -2733,20 +2756,97 @@ async function renderCover(b,container){try{const doc=await loadDocument(b);cons
 function showDetails(b){currentBook=b;$("modalTitle").textContent=b.title;$("modalAuthor").textContent="Por "+b.author;$("modalDescription").textContent=b.description;$("modalCategory").textContent=b.category;$("modalMeta").innerHTML=[b.translator,b.publisher,b.pages?b.pages+" páginas":"Documento PDF"].filter(Boolean).map(x=>"<span>"+escapeHtml(x)+"</span>").join("");$("modalCover").innerHTML="";const placeholder=document.createElement("div");placeholder.className="lib-cover-placeholder";placeholder.innerHTML='<span class="ornament">✦</span><strong>'+escapeHtml(b.title)+'</strong><small>'+escapeHtml(b.author)+'</small>';$("modalCover").appendChild(placeholder);renderCover(b,$("modalCover"));$("bookModal").classList.add("is-open");document.body.style.overflow="hidden"}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function closeDetails(){$("bookModal").classList.remove("is-open");document.body.style.overflow=""}
-async function openReader(b){currentBook=b;closeDetails();$("reader").classList.add("is-open");document.body.style.overflow="hidden";$("readerTitle").textContent=b.title;$("readerLoading").hidden=false;$("readerLoading").textContent="Carregando livro...";$("readerCanvas").hidden=true;try{pdfDoc=await loadDocument(b);pageNum=1;scale=1.15;await renderPage()}catch(err){$("readerLoading").textContent="Não foi possível carregar este PDF. Verifique se o arquivo está na pasta livros/ do repositório.";console.error(err)}}
-async function renderPage(){if(!pdfDoc)return;const page=await pdfDoc.getPage(pageNum);const stage=$("readerStage");const available=Math.max(300,stage.clientWidth-36);const base=page.getViewport({scale:1});const fit=Math.min(available/base.width,1.5);const viewport=page.getViewport({scale:fit*scale*1.5});const canvas=$("readerCanvas");const ctx=canvas.getContext("2d");if(renderTask){try{renderTask.cancel()}catch{}}canvas.width=viewport.width;canvas.height=viewport.height;canvas.style.width=(viewport.width/1.5)+"px";canvas.style.height=(viewport.height/1.5)+"px";$("readerLoading").hidden=true;canvas.hidden=false;renderTask=page.render({canvasContext:ctx,viewport});try{await renderTask.promise}catch(e){if(e.name!=="RenderingCancelledException")throw e}$("pageCount").textContent=pageNum+" / "+pdfDoc.numPages;$("prevPage").disabled=pageNum<=1;$("nextPage").disabled=pageNum>=pdfDoc.numPages}
-function closeReader(){$("reader").classList.remove("is-open");document.body.style.overflow="";pdfDoc=null}
+async function openReader(b){
+ currentBook=b;closeDetails();$("reader").classList.add("is-open");document.body.style.overflow="hidden";
+ $("readerTitle").textContent=b.title;$("readerLoading").hidden=false;$("readerLoading").textContent="Abrindo o livro completo...";
+ $("readerPages").innerHTML="";$("readerStatus").textContent="Preparando páginas...";$("readerSearchInput").value="";
+ renderedPages.clear();pageTextCache.clear();readerSearchMatches=[];pageNum=1;
+ try{
+  pdfDoc=await loadDocument(b);
+  $("readerPageInput").max=pdfDoc.numPages;$("readerPageInput").value=1;
+  $("readerLoading").textContent="Preparando "+pdfDoc.numPages+" páginas...";
+  await buildReaderPages();$("readerLoading").hidden=true;
+  $("readerStatus").textContent=pdfDoc.numPages+" páginas disponíveis · role para continuar lendo";
+  updateReaderControls();await goToPage(1);
+ }catch(err){$("readerLoading").hidden=false;$("readerLoading").textContent="Não foi possível carregar o livro. Confira se o PDF está disponível na pasta livros/."; $("readerStatus").textContent="Falha ao abrir o arquivo.";console.error(err)}
+}
+async function buildReaderPages(){
+ if(pageObserver)pageObserver.disconnect();
+ const pages=$("readerPages");pages.innerHTML="";
+ const stageWidth=Math.max(280,$("readerStage").clientWidth-42);
+ for(let n=1;n<=pdfDoc.numPages;n++){
+  const page=await pdfDoc.getPage(n);const base=page.getViewport({scale:1});
+  const fit=Math.min(stageWidth/base.width,1.35);const cssWidth=Math.round(base.width*fit),cssHeight=Math.round(base.height*fit);
+  const wrap=document.createElement("div");wrap.className="reader-page";wrap.dataset.page=String(n);
+  wrap.style.width=cssWidth+"px";wrap.style.height=cssHeight+"px";
+  const label=document.createElement("span");label.className="reader-page-number";label.textContent="Página "+n;wrap.appendChild(label);
+  pages.appendChild(wrap);
+ }
+ pageObserver=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   if(entry.isIntersecting){const n=Number(entry.target.dataset.page);renderReaderPage(n,entry.target);if(entry.intersectionRatio>.35){pageNum=n;updateReaderControls()}}
+  });
+ },{root:$("readerStage"),rootMargin:"900px 0px",threshold:[0,.15,.35,.6]});
+ document.querySelectorAll(".reader-page").forEach(el=>pageObserver.observe(el));
+}
+async function renderReaderPage(n,wrap){
+ if(renderedPages.has(n)||!pdfDoc)return;
+ renderedPages.add(n);
+ try{
+  const page=await pdfDoc.getPage(n);const available=Math.max(260,$("readerStage").clientWidth-42);
+  const base=page.getViewport({scale:1});const fit=Math.min(available/base.width,1.35);
+  const dpr=Math.min(window.devicePixelRatio||1,2);const viewport=page.getViewport({scale:fit*dpr});
+  const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  canvas.style.width="100%";canvas.style.height="100%";
+  const label=wrap.querySelector(".reader-page-number");wrap.insertBefore(canvas,label);
+  await page.render({canvasContext:canvas.getContext("2d",{alpha:false}),viewport}).promise;
+ }catch(err){renderedPages.delete(n);console.error("Erro ao renderizar página "+n,err)}
+}
+function updateReaderControls(){
+ if(!pdfDoc)return;
+ $("pageCount").textContent=pageNum+" / "+pdfDoc.numPages;
+ $("readerPageInput").value=pageNum;$("readerPageInput").max=pdfDoc.numPages;
+ $("prevPage").disabled=pageNum<=1;$("nextPage").disabled=pageNum>=pdfDoc.numPages;
+ const pct=pdfDoc.numPages?Math.round(pageNum/pdfDoc.numPages*100):0;$("readerProgress").style.width=pct+"%";
+}
+async function goToPage(n){
+ if(!pdfDoc)return;const target=Math.max(1,Math.min(pdfDoc.numPages,Number(n)||1));const el=document.querySelector('.reader-page[data-page="'+target+'"]');
+ if(!el)return;pageNum=target;el.scrollIntoView({behavior:"smooth",block:"start"});await renderReaderPage(target,el);updateReaderControls();
+}
+async function searchInsideBook(){
+ if(!pdfDoc)return;const q=$("readerSearchInput").value.trim().toLocaleLowerCase("pt-BR");
+ if(!q){$("readerStatus").textContent="Digite uma palavra ou expressão para pesquisar.";return}
+ $("readerStatus").textContent="Pesquisando no texto do livro...";
+ const matches=[];
+ try{
+  for(let n=1;n<=pdfDoc.numPages;n++){
+   const page=await pdfDoc.getPage(n);const content=await page.getTextContent();
+   const text=content.items.map(item=>item.str||"").join(" ").toLocaleLowerCase("pt-BR");
+   if(text.includes(q))matches.push(n);
+  }
+  readerSearchMatches=matches;
+  if(matches.length){await goToPage(matches[0]);$("readerStatus").textContent=matches.length+" página(s) com ocorrência. Primeira ocorrência na página "+matches[0]+"."; }
+  else $("readerStatus").textContent="Nenhuma ocorrência encontrada. Alguns PDFs digitalizados como imagem não possuem texto pesquisável.";
+ }catch(err){$("readerStatus").textContent="Não foi possível pesquisar neste documento.";console.error(err)}
+}
+function closeReader(){if(pageObserver)pageObserver.disconnect();$("reader").classList.remove("is-open");document.body.style.overflow="";pdfDoc=null;renderedPages.clear();pageTextCache.clear()}
 $("bookSearch").addEventListener("input",e=>renderGrid(e.target.value));
 $("closeModal").addEventListener("click",closeDetails);$("bookModal").addEventListener("click",e=>{if(e.target===$("bookModal"))closeDetails()});
 $("readBook").addEventListener("click",()=>currentBook&&openReader(currentBook));
 $("openPdf").addEventListener("click",()=>{if(currentBook)window.open(currentBook.file,"_blank","noopener")});
 $("readerClose").addEventListener("click",closeReader);
-$("prevPage").addEventListener("click",()=>{if(pageNum>1){pageNum--;renderPage()}});
-$("nextPage").addEventListener("click",()=>{if(pdfDoc&&pageNum<pdfDoc.numPages){pageNum++;renderPage()}});
-$("zoomIn").addEventListener("click",()=>{scale=Math.min(2.4,scale+.15);renderPage()});
-$("zoomOut").addEventListener("click",()=>{scale=Math.max(.65,scale-.15);renderPage()});
-document.addEventListener("keydown",e=>{if($("reader").classList.contains("is-open")){if(e.key==="Escape")closeReader();if(e.key==="ArrowRight"&&pdfDoc&&pageNum<pdfDoc.numPages){pageNum++;renderPage()}if(e.key==="ArrowLeft"&&pageNum>1){pageNum--;renderPage()}}else if(e.key==="Escape")closeDetails()});
-window.addEventListener("resize",()=>{if(pdfDoc&&$("reader").classList.contains("is-open"))renderPage()});
+$("prevPage").addEventListener("click",()=>goToPage(pageNum-1));
+$("nextPage").addEventListener("click",()=>goToPage(pageNum+1));
+$("goReaderPage").addEventListener("click",()=>goToPage($("readerPageInput").value));
+$("readerPageInput").addEventListener("keydown",e=>{if(e.key==="Enter")goToPage(e.target.value)});
+$("readerSearchBtn").addEventListener("click",searchInsideBook);
+$("readerSearchInput").addEventListener("keydown",e=>{if(e.key==="Enter")searchInsideBook()});
+$("zoomIn").addEventListener("click",()=>{if(!pdfDoc)return;scale=Math.min(2.2,scale+.15);rebuildReaderAtCurrentPage()});
+$("zoomOut").addEventListener("click",()=>{if(!pdfDoc)return;scale=Math.max(.65,scale-.15);rebuildReaderAtCurrentPage()});
+async function rebuildReaderAtCurrentPage(){const keep=pageNum;await buildReaderPages();await goToPage(keep)}
+$("readerStage").addEventListener("scroll",()=>{if(!pdfDoc)return;const items=[...document.querySelectorAll(".reader-page")];let best=pageNum,dist=Infinity;for(const el of items){const d=Math.abs(el.getBoundingClientRect().top-$("readerStage").getBoundingClientRect().top-15);if(d<dist){dist=d;best=Number(el.dataset.page)}}if(best!==pageNum){pageNum=best;updateReaderControls()}});
+document.addEventListener("keydown",e=>{if($("reader").classList.contains("is-open")){if(e.key==="Escape")closeReader();if(e.key==="ArrowRight"&&pdfDoc&&pageNum<pdfDoc.numPages)goToPage(pageNum+1);if(e.key==="ArrowLeft"&&pageNum>1)goToPage(pageNum-1)}else if(e.key==="Escape")closeDetails()});
+window.addEventListener("resize",()=>{if(pdfDoc&&$("reader").classList.contains("is-open"))rebuildReaderAtCurrentPage()});
 $("bookTotal").textContent=String(books.length).padStart(2,"0");
 renderGrid();
 </script>
