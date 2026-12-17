@@ -2735,7 +2735,7 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-featured:before{content:"";position:absolute;width:280px;height:280px;border:1px solid rgba(201,250,81,.12);border-radius:50%;right:15%;top:10px;box-shadow:0 0 0 35px rgba(201,250,81,.025),0 0 0 70px rgba(201,250,81,.02);pointer-events:none}
 .lib-featured-copy{position:relative;z-index:2}.lib-featured-copy h2{font-size:clamp(25px,3vw,38px);line-height:1.12;font-weight:800;margin:8px 0 12px}.lib-featured-copy h2 span{color:var(--color-lime)}.lib-featured-copy p{max-width:330px;color:var(--color-muted);font-size:14px}
 .lib-book-orbit{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,28px);min-height:240px;perspective:900px}
-.lib-featured-book{position:relative;width:clamp(105px,12vw,150px);padding:0;background:transparent;color:var(--color-ink);cursor:pointer;text-align:center;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1),filter .55s;animation:featuredFloat 4.8s ease-in-out infinite}
+.lib-featured-book{position:relative;width:clamp(105px,12vw,150px);padding:0;background:transparent;color:var(--color-ink);cursor:pointer;text-align:center;transform-style:preserve-3d;opacity:1;transition:transform .8s cubic-bezier(.2,.8,.2,1),filter .9s ease,opacity 1.05s ease;animation:featuredFloat 5.8s ease-in-out infinite}.lib-featured-book.is-switching{opacity:0;filter:blur(5px) brightness(.8);pointer-events:none}
 .lib-featured-book:nth-child(2){animation-delay:-1.6s}.lib-featured-book:nth-child(3){animation-delay:-3.2s}
 .lib-featured-book.book-left{transform:rotateY(20deg) rotateZ(-5deg) scale(.88);filter:brightness(.78);z-index:1}.lib-featured-book.book-center{transform:translateY(-10px) scale(1.08);z-index:3}.lib-featured-book.book-right{transform:rotateY(-20deg) rotateZ(5deg) scale(.88);filter:brightness(.78);z-index:1}
 .lib-featured-book:hover{filter:brightness(1.12);transform:translateY(-18px) rotateY(0) rotateZ(0) scale(1.12);z-index:5}
@@ -3037,32 +3037,50 @@ renderGrid();
 function setupFeaturedBooks(){
  const orbit=$("featuredBooks");
  if(!orbit)return;
- let start=0,paused=false,timer=null;
+ let start=0,paused=false,timer=null,changing=false;
  const slots=[...orbit.querySelectorAll("[data-featured]")];
- function showWindow(){
-  slots.forEach((button,index)=>{
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ async function showWindow(animate=false){
+  if(changing)return;
+  changing=true;
+  if(animate){
+   slots.forEach(button=>button.classList.add("is-switching"));
+   await wait(650);
+  }
+  const tasks=slots.map((button,index)=>{
    const book=books[(start+index)%books.length];
    const cover=$("featuredCover"+index);
    const caption=button.querySelector(".lib-featured-caption");
-   if(!book||!cover||!caption)return;
+   if(!book||!cover||!caption)return Promise.resolve();
    button.dataset.bookId=book.id;
    button.setAttribute("aria-label","Abrir "+book.title+" — "+book.author);
    caption.innerHTML="<b>"+escapeHtml(book.title)+"</b><small>"+escapeHtml(book.author)+"</small>";
    cover.innerHTML="";
-   renderCover(book,cover);
+   return renderCover(book,cover);
   });
+  await Promise.all(tasks);
+  if(animate){
+   requestAnimationFrame(()=>slots.forEach(button=>button.classList.remove("is-switching")));
+  }
+  changing=false;
  }
- function advance(){start=(start+1)%books.length;showWindow()}
+ async function advance(){
+  if(changing)return;
+  start=(start+1)%books.length;
+  await showWindow(true);
+ }
  slots.forEach(button=>button.addEventListener("click",()=>{
   const book=books.find(item=>item.id===button.dataset.bookId);
   if(book)showDetails(book);
  }));
- function startRotation(){if(timer)clearInterval(timer);timer=setInterval(()=>{if(!paused&&!document.hidden)advance()},3500)}
+ function startRotation(){
+  if(timer)clearInterval(timer);
+  timer=setInterval(()=>{if(!paused&&!document.hidden)advance()},15000);
+ }
  orbit.addEventListener("mouseenter",()=>{paused=true});
  orbit.addEventListener("mouseleave",()=>{paused=false});
  orbit.addEventListener("focusin",()=>{paused=true});
  orbit.addEventListener("focusout",()=>{paused=false});
- document.addEventListener("visibilitychange",()=>{});
  showWindow();
  startRotation();
 }
