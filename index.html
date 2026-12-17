@@ -2657,6 +2657,22 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .teeteto-rule{width:42%;height:1px;background:linear-gradient(90deg,transparent,#d9bd85,transparent);margin:5px 0}
 .teeteto-frame em{font:normal 9px Georgia,serif;letter-spacing:.28em;color:#e0c99e}
 .lib-dialog-cover .lib-teeteto-cover{width:78%;height:86%;min-height:300px}
+.lib-filebo-cover{width:76%;height:86%;min-height:230px;position:relative;z-index:1;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at 50% 42%,#68734c 0%,#35452f 42%,#17251f 82%);border:1px solid rgba(224,198,132,.78);box-shadow:10px 12px 25px #0009;color:#f4e8c8}
+.lib-filebo-cover:before,.lib-filebo-cover:after{content:"";position:absolute;inset:8px;border:1px solid rgba(230,207,155,.48);pointer-events:none}
+.lib-filebo-cover:after{inset:14px;border-color:rgba(230,207,155,.22)}
+.filebo-frame{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;position:relative;z-index:1;padding:10px 2px}
+.filebo-kicker{font:700 8px/1.2 Georgia,serif;letter-spacing:.2em;color:#e5d3a6}
+.filebo-emblem{height:40%;width:100%;position:relative;display:flex;align-items:center;justify-content:center}
+.filebo-emblem:before,.filebo-emblem:after{content:"";position:absolute;width:62px;height:62px;border:1px solid rgba(236,215,166,.72);border-radius:50%}
+.filebo-emblem:after{width:42px;height:42px;border-color:rgba(236,215,166,.48)}
+.filebo-emblem span{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0c8,#d7b66e 65%,#9a7940);box-shadow:0 0 28px #e5c77a88;z-index:1}
+.filebo-emblem i,.filebo-emblem b{position:absolute;width:88px;height:1px;background:rgba(236,215,166,.55);transform:rotate(45deg)}
+.filebo-emblem b{transform:rotate(-45deg)}
+.filebo-frame strong{font:700 clamp(19px,2.5vw,28px)/1 Georgia,serif;letter-spacing:.1em;color:#fff4dc;text-shadow:0 2px 12px #0008}
+.filebo-frame small{font:italic 10px Georgia,serif;letter-spacing:.04em;color:#e5d7b8;margin-top:5px}
+.filebo-rule{width:42%;height:1px;background:linear-gradient(90deg,transparent,#ddc58d,transparent);margin:5px 0}
+.filebo-frame em{font:normal 9px Georgia,serif;letter-spacing:.28em;color:#e4d0a0}
+.lib-dialog-cover .lib-filebo-cover{width:78%;height:86%;min-height:300px}
 .lib-cover-placeholder{width:76%;height:86%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;background:linear-gradient(150deg,#26344b,#101728);border:1px solid rgba(201,250,81,.35);box-shadow:10px 12px 25px #0008;position:relative;z-index:1}
 .lib-cover-placeholder .ornament{color:var(--book-accent);font-size:26px;margin-bottom:18px}
 .lib-cover-placeholder strong{font-family:Georgia,serif;font-size:clamp(17px,2vw,23px);line-height:1.2;color:#fff}
@@ -2922,6 +2938,10 @@ function renderGrid(filter=""){
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
 async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file}).promise}
 async function renderCover(b,container){
+ if(b.id==="filebo-platao"){
+  container.innerHTML='<div class="lib-filebo-cover" role="img" aria-label="Capa ilustrada de Filebo, de Platão"><div class="filebo-frame"><span class="filebo-kicker">DIÁLOGOS DE PLATÃO</span><div class="filebo-emblem"><span></span><i></i><b></b></div><strong>FILEBO</strong><small>O prazer, a vida boa</small><div class="filebo-rule"></div><em>PLATÃO</em></div></div>';
+  return;
+ }
  if(b.id==="teeteto"){
   container.innerHTML='<div class="lib-teeteto-cover" role="img" aria-label="Capa ilustrada de Teeteto, de Platão"><div class="teeteto-frame"><span class="teeteto-kicker">DIÁLOGOS DE PLATÃO</span><div class="teeteto-symbol"><span></span><i></i><b></b></div><strong>TEETETO</strong><small>Sobre o conhecimento</small><div class="teeteto-rule"></div><em>PLATÃO</em></div></div>';
   return;
