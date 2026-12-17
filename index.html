@@ -2739,7 +2739,7 @@ root.innerHTML=`
  <div class="lib-dialog"><button class="lib-close" id="closeModal" aria-label="Fechar">×</button>
   <div class="lib-dialog-grid"><div class="lib-dialog-cover" id="modalCover"></div><div class="lib-dialog-copy">
    <span class="lib-tag" id="modalCategory"></span><h2 id="modalTitle"></h2><div class="byline" id="modalAuthor"></div><p id="modalDescription"></p>
-   <div class="lib-meta" id="modalMeta"></div><div class="lib-actions"><button class="lib-btn primary" id="readBook">▶ &nbsp; Começar a leitura</button><button class="lib-btn" id="openPdf">Abrir PDF</button></div>
+   <div class="lib-meta" id="modalMeta"></div><div class="lib-actions"><button class="lib-btn primary" id="readBook">▶ &nbsp; Começar a leitura</button><button class="lib-btn" id="openPdf">Ver PDF original</button></div>
   </div></div>
  </div>
 </div>
@@ -2747,7 +2747,7 @@ root.innerHTML=`
  <div class="reader-bar">
   <div class="reader-title" id="readerTitle">Leitor</div>
   <div class="reader-tools">
-   <button id="readerClose">✕ Fechar</button>
+   <button id="readerClose">✕ Fechar</button><button id="readerOriginalPdf">Ver PDF original</button>
    <button id="fontDown" aria-label="Diminuir fonte">A−</button><button id="fontUp" aria-label="Aumentar fonte">A+</button>
    <button id="themeLight">Claro</button><button id="themeSepia">Sépia</button><button id="themeDark">Escuro</button>
    <input id="readerSearchInput" type="search" placeholder="Buscar no livro..." aria-label="Buscar texto no livro"><button id="readerSearchBtn">Buscar</button>
@@ -2878,6 +2878,7 @@ $("closeModal").addEventListener("click",closeDetails);$("bookModal").addEventLi
 $("readBook").addEventListener("click",()=>currentBook&&openReader(currentBook));
 $("openPdf").addEventListener("click",()=>{if(currentBook)window.open(currentBook.file,"_blank","noopener")});
 $("readerClose").addEventListener("click",closeReader);
+$("readerOriginalPdf").addEventListener("click",()=>{if(currentBook)window.open(currentBook.file,"_blank","noopener")});
 $("readerSearchBtn").addEventListener("click",()=>{const q=$("readerSearchInput").value.trim().toLocaleLowerCase("pt-BR");if(!q)return;const paragraphs=[...$("readerEbook").querySelectorAll("p")];const found=paragraphs.find(p=>p.textContent.toLocaleLowerCase("pt-BR").includes(q));if(found){found.scrollIntoView({behavior:"smooth",block:"center"});$("readerStatus").textContent="Trecho encontrado no livro."}else $("readerStatus").textContent="Nenhuma ocorrência encontrada no texto extraído."});
 $("readerSearchInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("readerSearchBtn").click()});
 $("fontDown").addEventListener("click",()=>setReaderFont(parseFloat(getComputedStyle($("readerEbook")).fontSize)-1));
