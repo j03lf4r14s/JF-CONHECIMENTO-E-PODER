@@ -2692,10 +2692,10 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .reader-tools{flex-wrap:wrap;justify-content:center;}
 .reader-tools button,.reader-tools select{border:1px solid #394258;background:#1a2438;color:#f4f6fb;border-radius:9px;padding:8px 11px;cursor:pointer;font-size:13px;}
 .reader-stage{padding:34px 20px 70px!important;background:var(--reading-bg,#171717)!important;}
-.reader-ebook{width:min(100%,760px);margin:0 auto;color:var(--reading-ink,#e9e2d5);font-family:Georgia,'Times New Roman',serif;font-size:var(--reading-size,20px);line-height:1.85;letter-spacing:.005em;}
+.reader-ebook{width:min(100%,760px);margin:0 auto;color:var(--reading-ink,#e9e2d5);font-family:Georgia,'Times New Roman',serif;font-size:var(--reading-size,20px);line-height:1.8;letter-spacing:normal;word-spacing:.035em;}
 .reader-ebook h2{font-family:Georgia,serif;font-size:1.45em;line-height:1.3;text-align:center;margin:0 0 1.5em;font-weight:600;}
 .reader-ebook .ebook-source-page{margin:0 0 2.4em;scroll-margin-top:24px;}
-.reader-ebook p{margin:0 0 1em;text-align:justify;text-indent:1.5em;overflow-wrap:anywhere;}
+.reader-ebook p{margin:0 0 1.15em;text-align:left;text-indent:1.5em;overflow-wrap:break-word;white-space:normal;word-break:normal;}
 .reader-ebook p:first-of-type{text-indent:0;}
 .reader-ebook .ebook-page-label{font:10px Arial,sans-serif;color:var(--reading-muted,#9b9b9b);text-align:center;margin:2.5em 0 1em;letter-spacing:.12em;text-transform:uppercase;}
 .lib-reader[data-theme="light"]{--reading-bg:#f4efe4;--reading-ink:#29251f;--reading-muted:#8b8174;background:#f4efe4!important;}
@@ -2703,7 +2703,7 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-reader[data-theme="dark"]{--reading-bg:#171717;--reading-ink:#e9e2d5;--reading-muted:#9b9b9b;background:#171717!important;}
 .reader-progress{background:#3b3b3b;}
 .reader-status{height:auto;min-height:25px;padding:4px 8px;line-height:1.5;}
-@media(max-width:650px){.reader-bar{padding:8px 7px}.reader-title{flex-basis:100%;text-align:center}.reader-tools{gap:5px}.reader-tools button{padding:7px 9px;font-size:12px}.reader-stage{padding:24px 20px 55px!important}.reader-ebook{font-size:var(--reading-size,18px);line-height:1.8}.reader-ebook p{text-align:left}}
+@media(max-width:650px){.reader-bar{padding:8px 7px}.reader-title{flex-basis:100%;text-align:center}.reader-tools{gap:5px}.reader-tools button{padding:7px 9px;font-size:12px}.reader-stage{padding:24px 20px 55px!important}.reader-ebook{font-size:var(--reading-size,18px);line-height:1.8}.reader-ebook p{text-align:left;line-height:1.85}}
 
 /* Modo imersivo: somente o texto do livro */
 #reader.lib-reader{position:fixed;inset:0;width:100%;height:100%;height:100dvh;z-index:9999;background:var(--reading-bg,#171717)!important;overflow:hidden;}
@@ -2789,14 +2789,19 @@ function showDetails(b){currentBook=b;$("modalTitle").textContent=b.title;$("mod
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function closeDetails(){$("bookModal").classList.remove("is-open");document.body.style.overflow=""}
 function organizePdfText(content){
- const items=(content.items||[]).filter(item=>typeof item.str==="string"&&item.str.trim()&&item.transform);
+ const items=(content.items||[]).filter(item=>typeof item.str==="string"&&item.str.length>0&&item.transform);
  if(!items.length)return [];
- const positioned=items.map(item=>({text:item.str.trim(),x:item.transform[4],y:item.transform[5],height:Math.abs(item.transform[3])||10,width:item.width||0}));
+ const positioned=items.map(item=>{
+  const fontSize=Math.max(6,Math.hypot(item.transform[2]||0,item.transform[3]||0)||Math.abs(item.transform[3])||10);
+  return {text:item.str,x:item.transform[4],y:item.transform[5],width:item.width||0,height:fontSize,fontSize,hasEOL:!!item.hasEOL};
+ });
  positioned.sort((a,b)=>b.y-a.y||a.x-b.x);
  const lines=[];
  for(const item of positioned){
-  let line=lines.find(candidate=>Math.abs(candidate.y-item.y)<=Math.max(2.5,Math.min(candidate.height,item.height)*.32));
-  if(!line){line={y:item.y,height:item.height,items:[]};lines.push(line)}
+  let line=lines.find(candidate=>Math.abs(candidate.y-item.y)<=Math.max(2,item.height*.22));
+  if(!line|| (line.items.length&&line.items[line.items.length-1].hasEOL)){
+   line={y:item.y,height:item.height,items:[]};lines.push(line);
+  }
   line.items.push(item);line.height=Math.max(line.height,item.height);
  }
  lines.sort((a,b)=>b.y-a.y);
@@ -2804,29 +2809,32 @@ function organizePdfText(content){
   line.items.sort((a,b)=>a.x-b.x);
   let text="",previous=null;
   for(const item of line.items){
-   if(previous){
+   const part=item.text;
+   if(previous&&text&&!/\\s$/.test(text)&&!/^\\s/.test(part)){
     const gap=item.x-(previous.x+previous.width);
-    const space=gap>Math.max(1.5,line.height*.12)?" ":"";
-    text+=space;
+    const threshold=Math.max(.65,Math.min(previous.fontSize,item.fontSize)*.19);
+    if(gap>threshold)text+=" ";
    }
-   text+=item.text;previous=item;
+   text+=part;
+   previous=item;
   }
-  return {text:text.replace(/\\s+/g," ").trim(),y:line.y,height:line.height};
+  return {text:text.replace(/[\\t\\u00a0]+/g," ").replace(/ {2,}/g," ").trim(),y:line.y,height:line.height};
  }).filter(line=>line.text);
  const paragraphs=[];let buffer="",last=null;
  for(const line of cleanLines){
   if(last){
    const gap=last.y-line.y;
    const lineHeight=Math.max(last.height,line.height,8);
-   const newParagraph=gap>lineHeight*1.65;
-   if(newParagraph&&buffer.trim()){paragraphs.push(buffer.trim());buffer=""}
-   else if(buffer&&!/[\\-–]$/.test(buffer)){buffer+=" "}
-   else if(buffer.endsWith("-")){buffer=buffer.slice(0,-1)}
+   const newParagraph=gap>lineHeight*1.55;
+   if(newParagraph&&buffer.trim()){paragraphs.push(buffer.trim());buffer="";}
+   else if(buffer&&!/[\\-–]$/.test(buffer)){buffer+=" ";}
+   else if(buffer.endsWith("-")){buffer=buffer.slice(0,-1);}
   }
-  buffer+=line.text;last=line;
+  buffer+=line.text;
+  last=line;
  }
  if(buffer.trim())paragraphs.push(buffer.trim());
- return paragraphs.map(p=>p.replace(/\\s+/g," ").trim()).filter(Boolean);
+ return paragraphs.map(p=>p.replace(/\\s+/g," ").replace(/\\s+([,.;:!?])/g,"$1").trim()).filter(Boolean);
 }
 async function openReader(b){
  currentBook=b;closeDetails();$("reader").classList.add("is-open");document.body.style.overflow="hidden";
