@@ -3035,17 +3035,36 @@ $("reader").dataset.theme=localStorage.getItem("dgm-reading-theme")||"dark";
 $("bookTotal").textContent=String(books.length).padStart(2,"0");
 renderGrid();
 function setupFeaturedBooks(){
- const featured=books.slice(0,3);
- featured.forEach((book,index)=>{
-  const slot=$("featuredCover"+index);
-  if(slot)renderCover(book,slot);
- });
- document.querySelectorAll("[data-featured]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const book=featured[Number(button.dataset.featured)];
-   if(book)showDetails(book);
+ const orbit=$("featuredBooks");
+ if(!orbit)return;
+ let start=0,paused=false,timer=null;
+ const slots=[...orbit.querySelectorAll("[data-featured]")];
+ function showWindow(){
+  slots.forEach((button,index)=>{
+   const book=books[(start+index)%books.length];
+   const cover=$("featuredCover"+index);
+   const caption=button.querySelector(".lib-featured-caption");
+   if(!book||!cover||!caption)return;
+   button.dataset.bookId=book.id;
+   button.setAttribute("aria-label","Abrir "+book.title+" — "+book.author);
+   caption.innerHTML="<b>"+escapeHtml(book.title)+"</b><small>"+escapeHtml(book.author)+"</small>";
+   cover.innerHTML="";
+   renderCover(book,cover);
   });
- });
+ }
+ function advance(){start=(start+1)%books.length;showWindow()}
+ slots.forEach(button=>button.addEventListener("click",()=>{
+  const book=books.find(item=>item.id===button.dataset.bookId);
+  if(book)showDetails(book);
+ }));
+ function startRotation(){if(timer)clearInterval(timer);timer=setInterval(()=>{if(!paused&&!document.hidden)advance()},3500)}
+ orbit.addEventListener("mouseenter",()=>{paused=true});
+ orbit.addEventListener("mouseleave",()=>{paused=false});
+ orbit.addEventListener("focusin",()=>{paused=true});
+ orbit.addEventListener("focusout",()=>{paused=false});
+ document.addEventListener("visibilitychange",()=>{});
+ showWindow();
+ startRotation();
 }
 setupFeaturedBooks();
 </script>
