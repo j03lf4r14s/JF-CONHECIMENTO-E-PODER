@@ -3422,6 +3422,9 @@ renderGrid();
 function setupFeaturedBooks(){
  const orbit=$("featuredBooks");
  if(!orbit)return;
+ // O destaque usa somente cinco obras; o catálogo completo permanece intacto.
+ const featuredBooks=books.filter(book=>book&&book.id).slice(0,5);
+ if(!featuredBooks.length)return;
  let start=0,paused=false,timer=null,changing=false;
  const slots=[...orbit.querySelectorAll("[data-featured]")];
  const featuredCoverCache=new Map();
@@ -3437,7 +3440,7 @@ function setupFeaturedBooks(){
   const artwork=container.firstElementChild;
   if(artwork){
    featuredCoverCache.set(book.id,artwork.cloneNode(true));
-   if(featuredCoverCache.size>6)featuredCoverCache.delete(featuredCoverCache.keys().next().value);
+   if(featuredCoverCache.size>5)featuredCoverCache.delete(featuredCoverCache.keys().next().value);
   }
  }
  async function showWindow(animate=false){
@@ -3448,7 +3451,7 @@ function setupFeaturedBooks(){
    await wait(350);
   }
   const tasks=slots.map((button,index)=>{
-   const item=books[(start+index)%books.length];
+   const item=featuredBooks[(start+index)%featuredBooks.length];
    const cover=$("featuredCover"+index);
    const caption=button.querySelector(".lib-featured-caption");
    if(!item||!cover||!caption)return Promise.resolve();
@@ -3466,7 +3469,7 @@ function setupFeaturedBooks(){
   changing=true;
   orbit.classList.add("is-rotating");
   await wait(1050);
-  start=(start+1)%books.length;
+  start=(start+1)%featuredBooks.length;
   changing=false;
   orbit.classList.remove("is-rotating");
   await showWindow(false);
