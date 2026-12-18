@@ -2969,7 +2969,7 @@ const books = [
  {id:"o-mundo-perdido",title:"O Mundo Perdido",author:"Arthur Conan Doyle",translator:"",publisher:"",pages:null,category:"Aventura e Ficção Científica",file:"./livros/o-mundo-perdido.pdf",description:"Romance de aventura em que uma expedição explora um território isolado onde criaturas pré-históricas ainda sobrevivem, colocando seus integrantes diante de descobertas extraordinárias."},
  {id:"o-macaco-o-lobo-e-a-raposa",title:"O Macaco, o Lobo e a Raposa",author:"Autor não identificado",translator:"",publisher:"",pages:null,category:"Fábulas e Literatura",file:"./livros/o-macaco-o-lobo-e-a-raposa.pdf",description:"Narrativa apresentada no arquivo da biblioteca. A autoria e a identificação editorial poderão ser completadas após a conferência da folha de rosto do PDF."},
  {id:"paraiso-divina-comedia",title:"Paraíso — A Divina Comédia",author:"Dante Alighieri",translator:"",publisher:"",pages:null,category:"Literatura Clássica",file:"./livros/paraiso-divina-comedia.pdf",description:"Terceira parte da Divina Comédia, que acompanha a jornada de Dante pelos céus, em uma reflexão poética e filosófica sobre luz, conhecimento, amor e transcendência."},
- {id:"pai-rico-pai-pobre",title:"Pai Rico, Pai Pobre",author:"Robert T. Kiyosaki",translator:"",publisher:"",pages:null,category:"Finanças e Desenvolvimento Pessoal",file:"./livros/Pai Rico Pai Pobre.pdf",description:"Livro de educação financeira que apresenta diferentes perspectivas sobre dinheiro, ativos, passivos, trabalho e construção de patrimônio, a partir das experiências narradas pelo autor."},
+ {id:"pai-rico-pai-pobre",title:"Pai Rico, Pai Pobre",author:"Robert T. Kiyosaki",translator:"",publisher:"",pages:null,category:"Finanças e Desenvolvimento Pessoal",file:"./livros/Pai Rico Pai Pobre.pdf",coverImage:"./capas/pai-rico-pai-pobre.svg",description:"Livro de educação financeira que apresenta diferentes perspectivas sobre dinheiro, ativos, passivos, trabalho e construção de patrimônio, a partir das experiências narradas pelo autor."},
  {id:"o-vale-do-medo",title:"O Vale do Medo",author:"Arthur Conan Doyle",translator:"",publisher:"",pages:null,category:"Mistério e Investigação",file:"./livros/o-vale-do-medo.pdf",description:"Romance policial protagonizado por Sherlock Holmes, que começa com um crime aparentemente indecifrável e revela uma trama de identidade secreta, conspiração e vingança."},
 
 ];
@@ -3100,6 +3100,7 @@ function processCoverQueue(){
  }
 }
 async function renderCover(b,container){
+ if(b.coverImage){container.innerHTML='<img src="'+escapeHtml(b.coverImage)+'" alt="Capa de '+escapeHtml(b.title)+'" style="height:100%;width:auto;max-width:100%;object-fit:contain;position:relative;z-index:1;box-shadow:0 14px 35px rgba(0,0,0,.5)">';container.dataset.coverState="ready";return;}
  if(b.id==="filebo-platao"){
   container.innerHTML='<div class="lib-filebo-cover" role="img" aria-label="Capa ilustrada de Filebo, de Platão"><div class="filebo-frame"><span class="filebo-kicker">DIÁLOGOS DE PLATÃO</span><div class="filebo-emblem"><span></span><i></i><b></b></div><strong>FILEBO</strong><small>O prazer, a vida boa</small><div class="filebo-rule"></div><em>PLATÃO</em></div></div>';
   return;
