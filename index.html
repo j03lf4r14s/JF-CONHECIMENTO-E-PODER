@@ -2880,7 +2880,7 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
           if (!root) return;
           root.innerHTML = '<main style="min-height:100vh;background:#06080f;color:#f4f6fb;font:16px system-ui;padding:32px;display:grid;place-content:center"><section style="max-width:680px;background:#111728;border:1px solid #ff4d6a;border-radius:16px;padding:24px"><h1 style="color:#ff7a8d;margin:0 0 12px">Não foi possível iniciar a biblioteca</h1><p style="line-height:1.6">O JavaScript encontrou um erro durante a inicialização. A página foi interrompida para evitar a tela preta.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:#ffc84a;background:#06080f;padding:12px;border-radius:8px">' + String(message || "Erro não identificado").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])) + '</pre><button onclick="location.reload()" style="margin-top:12px;padding:12px 18px;border:0;border-radius:8px;background:#c9fa51;color:#101510;font-weight:700;cursor:pointer">Tentar novamente</button></section></main>';
         };
-        const isBrowserInjectedError = message => /window\\.__firefox__\\.reader|__firefox__.*reader/i.test(String(message || ""));
+        const isBrowserInjectedError = message => /window\.__firefox__\.reader|__firefox__.*reader/i.test(String(message || ""));
         window.addEventListener("error", event => {
           const message = event.message || (event.error && event.error.message) || "Falha ao executar o JavaScript.";
           // Alguns navegadores/extensões injetam scripts próprios na página. Esse erro externo
