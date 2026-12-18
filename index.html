@@ -3489,8 +3489,25 @@ function setupFeaturedBooks(){
  orbit.addEventListener("mouseleave",()=>{paused=false});
  orbit.addEventListener("focusin",()=>{paused=true});
  orbit.addEventListener("focusout",()=>{paused=false});
- showWindow();
- startRotation();
+ // Primeiro mostra os três destaques; em seguida prepara as outras capas
+ // fora da área visível para que nenhuma apareça em branco na próxima rotação.
+ async function prepareRemainingCovers(){
+  const warmup=document.createElement("div");
+  warmup.setAttribute("aria-hidden","true");
+  warmup.style.cssText="position:fixed;left:-10000px;top:0;width:220px;height:290px;visibility:hidden;pointer-events:none";
+  document.body.appendChild(warmup);
+  try{
+   for(const item of featuredBooks){
+    if(featuredCoverCache.has(item.id))continue;
+    await renderFeaturedCover(item,warmup);
+    warmup.replaceChildren();
+   }
+  }finally{warmup.remove();}
+ }
+ showWindow().then(async()=>{
+  await prepareRemainingCovers();
+  startRotation();
+ });
 }
 setupFeaturedBooks();
 </script>
