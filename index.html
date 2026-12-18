@@ -2806,6 +2806,15 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-featured-dots{position:absolute;bottom:14px;right:calc(25% - 24px);display:flex;gap:6px}.lib-featured-dots i{width:6px;height:6px;border-radius:50%;background:rgba(201,250,81,.3);animation:featuredPulse 1.8s ease-in-out infinite}.lib-featured-dots i:nth-child(2){animation-delay:.6s}.lib-featured-dots i:nth-child(3){animation-delay:1.2s}
 @keyframes featuredFloat{0%,100%{translate:0 0}50%{translate:0 -9px}}@keyframes featuredPulse{0%,100%{opacity:.35;scale:1}50%{opacity:1;scale:1.5}}
 @media(max-width:760px){.lib-featured{grid-template-columns:1fr;gap:8px;padding:24px 16px 30px;margin:8px auto 38px;text-align:center}.lib-featured-copy p{margin:auto}.lib-book-orbit{min-height:228px;gap:clamp(2px,1.5vw,10px);padding:8px 4px 24px}.lib-featured-book{flex:0 1 29%;width:29%;max-width:126px}.lib-featured-cover{height:clamp(135px,42vw,180px)}.lib-featured-book.book-left{transform:translateX(3px) rotateY(22deg) rotateZ(-2deg) scale(.86)}.lib-featured-book.book-center{transform:translateY(-7px) scale(1.06)}.lib-featured-book.book-right{transform:translateX(-3px) rotateY(-22deg) rotateZ(2deg) scale(.86)}.lib-featured-dots{right:calc(50% - 24px);bottom:8px}}
+/* Giro físico do carrossel: cada capa ocupa a posição seguinte */
+.lib-book-orbit.is-rotating .lib-featured-book{pointer-events:none}
+.lib-book-orbit.is-rotating .lib-featured-book.book-left{animation:featuredSpinLeft 1s cubic-bezier(.2,.72,.25,1) both;z-index:4}
+.lib-book-orbit.is-rotating .lib-featured-book.book-center{animation:featuredSpinCenter 1s cubic-bezier(.2,.72,.25,1) both;z-index:2}
+.lib-book-orbit.is-rotating .lib-featured-book.book-right{animation:featuredSpinRight 1s cubic-bezier(.2,.72,.25,1) both;z-index:3}
+@keyframes featuredSpinLeft{0%{transform:translateX(0) rotateY(24deg) rotateZ(-3deg) scale(.86);filter:brightness(.76)}45%{transform:translateX(42%) translateY(-20px) rotateY(0) rotateZ(0) scale(1.12);filter:brightness(1.12)}100%{transform:translateX(0) translateY(-8px) rotateY(0) rotateZ(0) scale(1.08);filter:brightness(1.08)}}
+@keyframes featuredSpinCenter{0%{transform:translateY(-8px) rotateY(0) scale(1.08);filter:brightness(1.08)}50%{transform:translateX(35%) translateY(8px) rotateY(-55deg) scale(.78);filter:brightness(.7)}100%{transform:translateX(0) rotateY(-24deg) rotateZ(3deg) scale(.86);filter:brightness(.76)}}
+@keyframes featuredSpinRight{0%{transform:translateX(0) rotateY(-24deg) rotateZ(3deg) scale(.86);filter:brightness(.76)}50%{transform:translateX(-38%) translateY(12px) rotateY(55deg) scale(.78);filter:brightness(.7)}100%{transform:translateX(0) rotateY(24deg) rotateZ(-3deg) scale(.86);filter:brightness(.76)}}
+@media(prefers-reduced-motion:reduce){.lib-book-orbit.is-rotating .lib-featured-book{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.lib-featured-book,.lib-featured-dots i{animation:none!important;transition:none!important}}
 
 /* Ajustes finais de responsividade para celulares e telas estreitas */
@@ -3449,8 +3458,13 @@ function setupFeaturedBooks(){
  }
  async function advance(){
   if(changing)return;
+  changing=true;
+  orbit.classList.add("is-rotating");
+  await wait(1050);
   start=(start+1)%books.length;
-  await showWindow(true);
+  changing=false;
+  orbit.classList.remove("is-rotating");
+  await showWindow(false);
  }
  slots.forEach(button=>button.addEventListener("click",()=>{
   const item=books.find(entry=>entry.id===button.dataset.bookId);
