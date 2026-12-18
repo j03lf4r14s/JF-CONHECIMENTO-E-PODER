@@ -2876,6 +2876,25 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 @media(max-width:900px){.lib-catalog{background-attachment:scroll!important}.lib-header{-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){.lib-card,.lib-featured-book,.lib-header{transition:none!important;animation:none!important}}
 
+
+/* Livro ilustrado: páginas físicas com capas clicáveis */
+.lib-flipbook-wrap{position:relative;z-index:1;width:100%;max-width:610px;margin:auto;perspective:1500px}
+.lib-flipbook{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:280px;padding:14px 12px 18px;border-radius:12px;background:linear-gradient(90deg,#171b22 0%,#343b47 2%,#171b22 4%,#171b22 49.5%,#07090d 50%,#252c37 51%,#151a23 100%);box-shadow:0 24px 48px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.12);transform-style:preserve-3d}
+.lib-flipbook:before{content:"";position:absolute;inset:7px 50% 7px auto;width:1px;background:rgba(255,255,255,.16);box-shadow:2px 0 5px rgba(0,0,0,.5);z-index:4}
+.lib-flipbook-spine{position:absolute;left:50%;top:7px;bottom:7px;width:12px;transform:translateX(-50%);background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(255,255,255,.12),rgba(0,0,0,.55));z-index:5;pointer-events:none}
+.lib-flip-page{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;padding:13px 15px 12px;border:0;background:linear-gradient(135deg,#f5f0e4,#fffdf7 55%,#e9e1d2);color:#202020;text-align:center;cursor:pointer;box-shadow:inset 0 0 18px rgba(72,53,29,.09);transform-origin:left center;backface-visibility:hidden;transition:transform .65s cubic-bezier(.2,.7,.2,1),filter .4s}
+.lib-flip-left{border-radius:4px 0 0 4px;margin-right:5px}
+.lib-flip-right{border-radius:0 4px 4px 0;margin-left:5px;transform-origin:left center}
+.lib-flipbook.is-turning .lib-flip-right{transform:rotateY(-24deg);filter:brightness(.86)}
+.lib-flip-cover{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(155px,19vw,205px);overflow:hidden;background:#e8e1d4;box-shadow:0 5px 13px rgba(0,0,0,.18)}
+.lib-flip-cover canvas,.lib-flip-cover img{display:block;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain}
+.lib-flip-caption{display:block;width:100%;font:700 11px/1.25 Arial,sans-serif;color:#28231d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-flip-caption small{display:block;font:400 9px/1.3 Arial,sans-serif;color:#6e6254;margin-top:3px}
+.lib-flip-controls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:13px;color:#e8e4da;font-size:11px;letter-spacing:.12em}
+.lib-flip-controls button{width:34px;height:30px;border:1px solid rgba(201,250,81,.4);border-radius:7px;background:rgba(7,10,16,.7);color:var(--color-lime);font-size:24px;line-height:1;cursor:pointer}
+.lib-flip-controls button:hover{background:rgba(201,250,81,.14)}
+@media(max-width:760px){.lib-flipbook-wrap{max-width:500px;padding:0 3px}.lib-flipbook{min-height:235px;padding:10px 8px 13px}.lib-flip-page{padding:10px 8px;gap:7px}.lib-flip-cover{height:clamp(135px,39vw,175px)}.lib-flip-caption{font-size:10px}.lib-featured{overflow:hidden}}
+@media(prefers-reduced-motion:reduce){.lib-flip-page{transition:none}.lib-flipbook.is-turning .lib-flip-right{transform:none}}
 </style></head>
   <body>
     <div id="root"></div>
@@ -3022,12 +3041,14 @@ root.innerHTML=`
   <div class="lib-stats"><span class="lib-stat"><b id="bookTotal">02</b> livros disponíveis</span><span class="lib-stat"><b>100%</b> leitura online</span><span class="lib-stat"><b>24h</b> acesso à biblioteca</span></div>
   <section class="lib-featured" aria-label="Livros em destaque">
    <div class="lib-featured-copy"><span class="lib-kicker">Em destaque</span><h2>Ideias que <span>transformam</span></h2><p>Explore grandes obras e descubra novas perspectivas.</p></div>
-   <div class="lib-book-orbit" id="featuredBooks">
-    <button class="lib-featured-book book-left" data-featured="0" aria-label="Abrir A Arte da Guerra"><span class="lib-featured-cover" id="featuredCover0"></span><span class="lib-featured-caption"><b>A Arte da Guerra</b><small>Sun Tzu</small></span></button>
-    <button class="lib-featured-book book-center" data-featured="1" aria-label="Abrir Máximas principais"><span class="lib-featured-cover" id="featuredCover1"></span><span class="lib-featured-caption"><b>Máximas principais</b><small>Epicuro</small></span></button>
-    <button class="lib-featured-book book-right" data-featured="2" aria-label="Abrir O Príncipe"><span class="lib-featured-cover" id="featuredCover2"></span><span class="lib-featured-caption"><b>O Príncipe</b><small>Nicolau Maquiavel</small></span></button>
+   <div class="lib-flipbook-wrap">
+    <div class="lib-flipbook" id="featuredBooks" aria-label="Livro ilustrado com capas da biblioteca">
+     <div class="lib-flipbook-spine" aria-hidden="true"></div>
+     <button class="lib-flip-page lib-flip-left" data-featured="0" aria-label="Abrir livro da página esquerda"><span class="lib-flip-cover" id="featuredCover0"></span><span class="lib-flip-caption" id="featuredCaption0"></span></button>
+     <button class="lib-flip-page lib-flip-right" data-featured="1" aria-label="Abrir livro da página direita"><span class="lib-flip-cover" id="featuredCover1"></span><span class="lib-flip-caption" id="featuredCaption1"></span></button>
+    </div>
+    <div class="lib-flip-controls"><button type="button" id="featuredPrev" aria-label="Páginas anteriores">‹</button><span id="featuredPageLabel">01 — 02</span><button type="button" id="featuredNext" aria-label="Próximas páginas">›</button></div>
    </div>
-   <div class="lib-featured-dots" aria-hidden="true"><i></i><i></i><i></i></div>
   </section>
  </section>
  <main class="lib-catalog lib-wrap">
@@ -3406,65 +3427,57 @@ $("bookTotal").textContent=String(books.length).padStart(2,"0");
 setupCatalogFilters();
 renderGrid();
 function setupFeaturedBooks(){
- const orbit=$("featuredBooks");
- if(!orbit)return;
- let start=0,paused=false,timer=null,changing=false;
- const slots=[...orbit.querySelectorAll("[data-featured]")];
- const featuredCoverCache=new Map();
+ const book=$( "featuredBooks" );
+ if(!book)return;
+ const left=book.querySelector('[data-featured="0"]');
+ const right=book.querySelector('[data-featured="1"]');
+ const pages=[left,right];
+ let page=0,paused=false,timer=null,turning=false;
+ const cache=new Map();
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- async function renderFeaturedCover(book,container){
-  const cached=featuredCoverCache.get(book.id);
-  if(cached){
-   featuredCoverCache.delete(book.id);featuredCoverCache.set(book.id,cached);
-   container.replaceChildren(cached.cloneNode(true));return;
-  }
-  await renderCover(book,container);
-  const artwork=container.firstElementChild;
-  if(artwork){
-   featuredCoverCache.set(book.id,artwork.cloneNode(true));
-   if(featuredCoverCache.size>6)featuredCoverCache.delete(featuredCoverCache.keys().next().value);
-  }
+ async function coverFor(item,target){
+  const cached=cache.get(item.id);
+  if(cached){target.replaceChildren(cached.cloneNode(true));return}
+  await renderCover(item,target);
+  const art=target.firstElementChild;
+  if(art){cache.set(item.id,art.cloneNode(true));if(cache.size>10)cache.delete(cache.keys().next().value)}
  }
- async function showWindow(animate=false){
-  if(changing)return;
-  changing=true;
-  if(animate){
-   slots.forEach(button=>button.classList.add("is-switching"));
-   await wait(350);
-  }
-  const tasks=slots.map((button,index)=>{
-   const book=books[(start+index)%books.length];
-   const cover=$("featuredCover"+index);
-   const caption=button.querySelector(".lib-featured-caption");
-   if(!book||!cover||!caption)return Promise.resolve();
-   button.dataset.bookId=book.id;
-   button.setAttribute("aria-label","Abrir "+book.title+" — "+book.author);
-   caption.innerHTML="<b>"+escapeHtml(book.title)+"</b><small>"+escapeHtml(book.author)+"</small>";
-   return renderFeaturedCover(book,cover);
+ async function draw(){
+  const tasks=pages.map(async(button,index)=>{
+   const item=books[(page+index)%books.length];
+   if(!item)return;
+   button.dataset.bookId=item.id;
+   button.setAttribute("aria-label","Abrir "+item.title+" — "+item.author);
+   await coverFor(item,$("featuredCover"+index));
+   $("featuredCaption"+index).innerHTML="<b>"+escapeHtml(item.title)+"</b><small>"+escapeHtml(item.author)+"</small>";
   });
   await Promise.all(tasks);
-  if(animate)requestAnimationFrame(()=>slots.forEach(button=>button.classList.remove("is-switching")));
-  changing=false;
+  $("featuredPageLabel").textContent=String(page+1).padStart(2,"0")+" — "+String((page+2)).padStart(2,"0");
  }
- async function advance(){
-  if(changing)return;
-  start=(start+1)%books.length;
-  await showWindow(true);
+ async function turn(direction){
+  if(turning)return;
+  turning=true;
+  book.classList.add("is-turning");
+  await wait(330);
+  page=(page+direction*2+books.length*2)%books.length;
+  await draw();
+  requestAnimationFrame(()=>book.classList.remove("is-turning"));
+  await wait(360);
+  turning=false;
  }
- slots.forEach(button=>button.addEventListener("click",()=>{
-  const book=books.find(item=>item.id===button.dataset.bookId);
-  if(book)showDetails(book);
+ pages.forEach(button=>button.addEventListener("click",()=>{
+  const item=books.find(entry=>entry.id===button.dataset.bookId);
+  if(item)showDetails(item);
  }));
- function startRotation(){
-  if(timer)clearInterval(timer);
-  timer=setInterval(()=>{if(!paused&&!document.hidden)advance()},15000);
- }
- orbit.addEventListener("mouseenter",()=>{paused=true});
- orbit.addEventListener("mouseleave",()=>{paused=false});
- orbit.addEventListener("focusin",()=>{paused=true});
- orbit.addEventListener("focusout",()=>{paused=false});
- showWindow();
- startRotation();
+ $("featuredNext").addEventListener("click",()=>turn(1));
+ $("featuredPrev").addEventListener("click",()=>turn(-1));
+ book.addEventListener("mouseenter",()=>paused=true);
+ book.addEventListener("mouseleave",()=>paused=false);
+ book.addEventListener("focusin",()=>paused=true);
+ book.addEventListener("focusout",()=>paused=false);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)paused=true;else paused=false});
+ draw();
+ timer=setInterval(()=>{if(!paused&&!document.hidden)turn(1)},9000);
 }
 setupFeaturedBooks();
 </script>
