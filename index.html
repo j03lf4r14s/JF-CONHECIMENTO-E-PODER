@@ -3128,7 +3128,7 @@ function renderGrid(filter=""){
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
 async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file,disableAutoFetch:true,disableStream:true}).promise}
 const coverQueue=[];let coverWorkers=0;const queuedCoverElements=new WeakSet();
-const coverObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){coverObserver.unobserve(entry.target);const book=books.find(item=>item&&item.id===entry.target.dataset.bookId);if(book)enqueueCover(book,entry.target);}});},{rootMargin:"420px 0px"}):null;
+const coverObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){coverObserver.unobserve(entry.target);const book=books.find(item=>item&&item.id===entry.target.dataset.bookId);if(book)enqueueCover(book,entry.target);}});},{rootMargin:"180px 0px"}):null;
 function scheduleCover(book,container){
  if(!book||!book.id||!container)return;
  container.dataset.bookId=book.id;
@@ -3140,7 +3140,7 @@ function enqueueCover(book,container){
  queuedCoverElements.add(container);coverQueue.push({book,container});processCoverQueue();
 }
 function processCoverQueue(){
- while(coverWorkers<2&&coverQueue.length){
+ while(coverWorkers<1&&coverQueue.length){
   const item=coverQueue.shift();coverWorkers++;
   renderCover(item.book,item.container).finally(()=>{coverWorkers--;processCoverQueue();});
  }
@@ -3166,7 +3166,7 @@ try{
  const viewport=page.getViewport({scale:1});
  const maxW=container.clientWidth||220,maxH=container.clientHeight||290;
  const factor=Math.min((maxW-24)/viewport.width,(maxH-24)/viewport.height,1);
- const dpr=Math.min(window.devicePixelRatio||1,1.5);
+ const dpr=1;
  const v=page.getViewport({scale:factor*dpr});
  const canvas=document.createElement("canvas");
  canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
@@ -3177,7 +3177,10 @@ try{
  if(container.isConnected){container.replaceChildren(canvas);container.dataset.coverState="ready";}
  page.cleanup();
 }catch(err){
- if(container.isConnected)container.dataset.coverState="failed";
+ if(container.isConnected){
+  container.dataset.coverState="failed";
+  container.innerHTML='<div class="lib-cover-placeholder"><span class="ornament">✦</span><strong>'+escapeHtml(b.title||"Livro")+'</strong><small>'+escapeHtml(b.author||"Capa indisponível")+"</small></div>";
+ }
  console.warn("Não foi possível renderizar a capa:",b.file,err);
 }finally{
  if(doc){try{await doc.destroy();}catch(cleanupError){}}
@@ -3450,17 +3453,17 @@ function setupFeaturedBooks(){
    slots.forEach(button=>button.classList.add("is-switching"));
    await wait(350);
   }
-  const tasks=slots.map((button,index)=>{
+  for(let index=0;index<slots.length;index++){
+   const button=slots[index];
    const item=featuredBooks[(start+index)%featuredBooks.length];
    const cover=$("featuredCover"+index);
    const caption=button.querySelector(".lib-featured-caption");
-   if(!item||!cover||!caption)return Promise.resolve();
+   if(!item||!cover||!caption)continue;
    button.dataset.bookId=item.id;
    button.setAttribute("aria-label","Abrir "+item.title+" — "+item.author);
    caption.innerHTML="<b>"+escapeHtml(item.title)+"</b><small>"+escapeHtml(item.author)+"</small>";
-   return renderFeaturedCover(item,cover);
-  });
-  await Promise.all(tasks);
+   await renderFeaturedCover(item,cover);
+  }
   if(animate)requestAnimationFrame(()=>slots.forEach(button=>button.classList.remove("is-switching")));
   changing=false;
  }
