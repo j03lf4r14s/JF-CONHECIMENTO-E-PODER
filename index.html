@@ -3425,8 +3425,9 @@ renderGrid();
 function setupFeaturedBooks(){
  const orbit=$("featuredBooks");
  if(!orbit)return;
- // O destaque usa somente cinco obras; o catálogo completo permanece intacto.
- const featuredBooks=books.filter(book=>book&&book.id).slice(0,5);
+ // Destaques fixos: somente estas três obras, sem rotação automática.
+ const featuredIds=["a-volta-ao-mundo","alice-pais-das-maravilhas","psicologia-financeira"];
+ const featuredBooks=featuredIds.map(id=>books.find(book=>book&&book.id===id)).filter(Boolean);
  if(!featuredBooks.length)return;
  let start=0,paused=false,timer=null,changing=false;
  const slots=[...orbit.querySelectorAll("[data-featured]")];
@@ -3467,47 +3468,12 @@ function setupFeaturedBooks(){
   if(animate)requestAnimationFrame(()=>slots.forEach(button=>button.classList.remove("is-switching")));
   changing=false;
  }
- async function advance(){
-  if(changing)return;
-  changing=true;
-  orbit.classList.add("is-rotating");
-  await wait(1050);
-  start=(start+1)%featuredBooks.length;
-  changing=false;
-  orbit.classList.remove("is-rotating");
-  await showWindow(false);
- }
  slots.forEach(button=>button.addEventListener("click",()=>{
   const item=books.find(entry=>entry&&entry.id===button.dataset.bookId);
   if(item)showDetails(item);
  }));
- function startRotation(){
-  if(timer)clearInterval(timer);
-  timer=setInterval(()=>{if(!paused&&!document.hidden)advance()},15000);
- }
- orbit.addEventListener("mouseenter",()=>{paused=true});
- orbit.addEventListener("mouseleave",()=>{paused=false});
- orbit.addEventListener("focusin",()=>{paused=true});
- orbit.addEventListener("focusout",()=>{paused=false});
- // Primeiro mostra os três destaques; em seguida prepara as outras capas
- // fora da área visível para que nenhuma apareça em branco na próxima rotação.
- async function prepareRemainingCovers(){
-  const warmup=document.createElement("div");
-  warmup.setAttribute("aria-hidden","true");
-  warmup.style.cssText="position:fixed;left:-10000px;top:0;width:220px;height:290px;visibility:hidden;pointer-events:none";
-  document.body.appendChild(warmup);
-  try{
-   for(const item of featuredBooks){
-    if(featuredCoverCache.has(item.id))continue;
-    await renderFeaturedCover(item,warmup);
-    warmup.replaceChildren();
-   }
-  }finally{warmup.remove();}
- }
- showWindow().then(async()=>{
-  await prepareRemainingCovers();
-  startRotation();
- });
+ // Os três livros permanecem fixos; não há temporizador nem troca automática.
+ showWindow();
 }
 setupFeaturedBooks();
 </script>
