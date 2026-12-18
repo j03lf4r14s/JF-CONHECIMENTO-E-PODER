@@ -3017,6 +3017,8 @@ const books = [
  {id:"a-arvore-de-natal",title:"A Árvore de Natal",author:"Autor não identificado",translator:"",publisher:"",pages:null,category:"Literatura e Contos",file:"./livros/a-arvore-de-natal.pdf",description:"Obra cadastrada na biblioteca pelo título do arquivo. A autoria e os detalhes da edição poderão ser complementados após a conferência da folha de rosto."}
 
 ];
+// Proteção: remove entradas vazias/inválidas antes de qualquer renderização.
+for(let i=books.length-1;i>=0;i--){if(!books[i]||typeof books[i].id!=="string"||!books[i].id.trim())books.splice(i,1);}
 const root=document.getElementById("root");
 document.body.classList.add("dgm-library");
 root.innerHTML=`
@@ -3126,9 +3128,9 @@ function renderGrid(filter=""){
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
 async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file,disableAutoFetch:true,disableStream:true}).promise}
 const coverQueue=[];let coverWorkers=0;const queuedCoverElements=new WeakSet();
-const coverObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){coverObserver.unobserve(entry.target);const book=books.find(item=>item.id===entry.target.dataset.bookId);if(book)enqueueCover(book,entry.target);}});},{rootMargin:"420px 0px"}):null;
+const coverObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){coverObserver.unobserve(entry.target);const book=books.find(item=>item&&item.id===entry.target.dataset.bookId);if(book)enqueueCover(book,entry.target);}});},{rootMargin:"420px 0px"}):null;
 function scheduleCover(book,container){
- if(!container)return;
+ if(!book||!book.id||!container)return;
  container.dataset.bookId=book.id;
  if(book.id==="filebo-platao"||book.id==="teeteto"){renderCover(book,container);return;}
  if(coverObserver)coverObserver.observe(container);else enqueueCover(book,container);
@@ -3144,6 +3146,7 @@ function processCoverQueue(){
  }
 }
 async function renderCover(b,container){
+ if(!b||!b.id||!container)return;
  if(b.coverImage){container.innerHTML='<img src="'+escapeHtml(b.coverImage)+'" alt="Capa de '+escapeHtml(b.title)+'" style="height:100%;width:auto;max-width:100%;object-fit:contain;position:relative;z-index:1;box-shadow:0 14px 35px rgba(0,0,0,.5)">';container.dataset.coverState="ready";return;}
  if(b.id==="filebo-platao"){
   container.innerHTML='<div class="lib-filebo-cover" role="img" aria-label="Capa ilustrada de Filebo, de Platão"><div class="filebo-frame"><span class="filebo-kicker">DIÁLOGOS DE PLATÃO</span><div class="filebo-emblem"><span></span><i></i><b></b></div><strong>FILEBO</strong><small>O prazer, a vida boa</small><div class="filebo-rule"></div><em>PLATÃO</em></div></div>';
@@ -3468,7 +3471,7 @@ function setupFeaturedBooks(){
   await showWindow(false);
  }
  slots.forEach(button=>button.addEventListener("click",()=>{
-  const item=books.find(entry=>entry.id===button.dataset.bookId);
+  const item=books.find(entry=>entry&&entry.id===button.dataset.bookId);
   if(item)showDetails(item);
  }));
  function startRotation(){
