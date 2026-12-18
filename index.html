@@ -3362,13 +3362,9 @@ function setupFeaturedBooks(){
  async function renderFeaturedCover(book,container){
   const cached=featuredCoverCache.get(book.id);
   if(cached){container.replaceChildren(cached.cloneNode(true));return;}
-  const staging=document.createElement("div");
-  await renderCover(book,staging);
-  const artwork=staging.firstElementChild;
-  if(artwork){
-   featuredCoverCache.set(book.id,artwork.cloneNode(true));
-   container.replaceChildren(artwork);
-  }
+  await renderCover(book,container);
+  const artwork=container.firstElementChild;
+  if(artwork)featuredCoverCache.set(book.id,artwork.cloneNode(true));
  }
  async function showWindow(animate=false){
   if(changing)return;
