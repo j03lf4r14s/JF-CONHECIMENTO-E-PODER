@@ -3179,9 +3179,9 @@ try{
 }finally{
  if(doc){try{await doc.destroy();}catch(cleanupError){}}
 }}
-function showDetails(b){currentBook=b;$("modalTitle").textContent=b.title;$("modalAuthor").textContent="Por "+b.author;$("modalDescription").textContent=b.description;$("modalCategory").textContent=b.category;$("modalMeta").innerHTML=[b.translator,b.publisher,b.pages?b.pages+" páginas":"Documento PDF"].filter(Boolean).map(x=>"<span>"+escapeHtml(x)+"</span>").join("");$("modalCover").innerHTML="";const placeholder=document.createElement("div");placeholder.className="lib-cover-placeholder";placeholder.innerHTML='<span class="ornament">✦</span><strong>'+escapeHtml(b.title)+'</strong><small>'+escapeHtml(b.author)+'</small>';$("modalCover").appendChild(placeholder);renderCover(b,$("modalCover"));$("bookModal").classList.add("is-open");document.body.style.overflow="hidden"}
+function showDetails(b){const modal=$("bookModal");if(!modal)return;currentBook=b;$("modalTitle").textContent=b.title;$("modalAuthor").textContent="Por "+b.author;$("modalDescription").textContent=b.description;$("modalCategory").textContent=b.category;$("modalMeta").innerHTML=[b.translator,b.publisher,b.pages?b.pages+" páginas":"Documento PDF"].filter(Boolean).map(x=>"<span>"+escapeHtml(x)+"</span>").join("");$("modalCover").innerHTML="";const placeholder=document.createElement("div");placeholder.className="lib-cover-placeholder";placeholder.innerHTML='<span class="ornament">✦</span><strong>'+escapeHtml(b.title)+'</strong><small>'+escapeHtml(b.author)+'</small>';$("modalCover").appendChild(placeholder);renderCover(b,$("modalCover"));modal.classList.add("is-open");document.body.style.overflow="hidden"}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function closeDetails(){$("bookModal").classList.remove("is-open");document.body.style.overflow=""}
+function closeDetails(){const modal=$("bookModal");if(modal)modal.classList.remove("is-open");document.body.style.overflow=""}
 function organizePdfText(content){
  const items=(content.items||[]).filter(item=>typeof item.str==="string"&&item.str.length>0&&item.transform);
  if(!items.length)return [];
@@ -3236,7 +3236,8 @@ async function openReader(b){
  $("readerZoomValue").textContent="100%";
  closeDetails();
  const reader=$("reader");
- reader.classList.add("is-open");
+  if(!reader){console.error("Leitor não encontrado no HTML.");return;}
+  reader.classList.add("is-open");
  document.body.style.overflow="hidden";
  if(reader.requestFullscreen){reader.requestFullscreen().catch(()=>{});}
  $("readerTitle").textContent=b.title;
@@ -3394,7 +3395,7 @@ async function searchInsideBook(){
   else $("readerStatus").textContent="Nenhuma ocorrência encontrada. Alguns PDFs digitalizados como imagem não possuem texto pesquisável.";
  }catch(err){$("readerStatus").textContent="Não foi possível pesquisar neste documento.";console.error(err)}
 }
-function closeReader(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});if(pageObserver)pageObserver.disconnect();$("reader").classList.remove("is-open");document.body.style.overflow="";pdfDoc=null;renderedPages.clear();pageTextCache.clear()}
+function closeReader(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});if(pageObserver)pageObserver.disconnect();const reader=$("reader");if(reader)reader.classList.remove("is-open");document.body.style.overflow="";pdfDoc=null;renderedPages.clear();pageTextCache.clear()}
 $("bookSearch").addEventListener("input",e=>renderGrid(e.target.value));
 $("closeModal").addEventListener("click",closeDetails);$("bookModal").addEventListener("click",e=>{if(e.target===$("bookModal"))closeDetails()});
 $("readBook").addEventListener("click",()=>currentBook&&openReader(currentBook));
@@ -3409,7 +3410,7 @@ $("fontDown").addEventListener("click",()=>setReaderFont(parseFloat(getComputedS
 $("fontUp").addEventListener("click",()=>setReaderFont(parseFloat(getComputedStyle($("readerEbook")).fontSize)+1));
 $("themeLight").addEventListener("click",()=>setReaderTheme("light"));$("themeSepia").addEventListener("click",()=>setReaderTheme("sepia"));$("themeDark").addEventListener("click",()=>setReaderTheme("dark"));
 $("readerStage").addEventListener("scroll",updateEbookProgress);
-document.addEventListener("keydown",e=>{if($("reader").classList.contains("is-open")){if(e.key==="Escape")closeReader()}else if(e.key==="Escape")closeDetails()});
+document.addEventListener("keydown",e=>{const reader=$("reader");if(reader&&reader.classList.contains("is-open")){if(e.key==="Escape")closeReader()}else if(e.key==="Escape")closeDetails()});
 $("reader").dataset.theme=localStorage.getItem("dgm-reading-theme")||"dark";
 // Efeito parallax suave no fundo do catálogo durante a rolagem
 $("bookTotal").textContent=String(books.length).padStart(2,"0");
