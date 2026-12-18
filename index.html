@@ -2868,6 +2868,7 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-modal{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .lib-featured-book{transition:transform .35s ease,filter .35s ease,opacity .35s ease}
 @media(hover:none){.lib-card:hover{transform:none;box-shadow:none}}
+@media(max-width:900px){.lib-catalog{background-attachment:scroll!important}.lib-header{-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){.lib-card,.lib-featured-book,.lib-header{transition:none!important;animation:none!important}}
 
 </style></head>
@@ -3053,10 +3054,28 @@ function renderGrid(filter=""){
  const groups=new Map();
  list.forEach(book=>{if(!groups.has(book.author))groups.set(book.author,[]);groups.get(book.author).push(book)});
  grid.innerHTML=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt-BR")).map(([name,items])=>'<section class="lib-author-group"><div class="lib-author-heading"><h3>'+escapeHtml(name)+'</h3><span>'+items.length+(items.length===1?' livro':' livros')+'</span></div><div class="lib-grid">'+items.map(cardMarkup).join("")+'</div></section>').join("");
- list.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');if(!el)return;el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});renderCover(b,$("cover-"+b.id));});
+ list.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');if(!el)return;el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});scheduleCover(b,$("cover-"+b.id));});
 }
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
-async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file}).promise}
+async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file,disableAutoFetch:true,disableStream:true}).promise}
+const coverQueue=[];let coverWorkers=0;const queuedCoverElements=new WeakSet();
+const coverObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){coverObserver.unobserve(entry.target);const book=books.find(item=>item.id===entry.target.dataset.bookId);if(book)enqueueCover(book,entry.target);}});},{rootMargin:"420px 0px"}):null;
+function scheduleCover(book,container){
+ if(!container)return;
+ container.dataset.bookId=book.id;
+ if(book.id==="filebo-platao"||book.id==="teeteto"){renderCover(book,container);return;}
+ if(coverObserver)coverObserver.observe(container);else enqueueCover(book,container);
+}
+function enqueueCover(book,container){
+ if(!container||queuedCoverElements.has(container))return;
+ queuedCoverElements.add(container);coverQueue.push({book,container});processCoverQueue();
+}
+function processCoverQueue(){
+ while(coverWorkers<2&&coverQueue.length){
+  const item=coverQueue.shift();coverWorkers++;
+  renderCover(item.book,item.container).finally(()=>{coverWorkers--;processCoverQueue();});
+ }
+}
 async function renderCover(b,container){
  if(b.id==="filebo-platao"){
   container.innerHTML='<div class="lib-filebo-cover" role="img" aria-label="Capa ilustrada de Filebo, de Platão"><div class="filebo-frame"><span class="filebo-kicker">DIÁLOGOS DE PLATÃO</span><div class="filebo-emblem"><span></span><i></i><b></b></div><strong>FILEBO</strong><small>O prazer, a vida boa</small><div class="filebo-rule"></div><em>PLATÃO</em></div></div>';
@@ -3066,7 +3085,32 @@ async function renderCover(b,container){
   container.innerHTML='<div class="lib-teeteto-cover" role="img" aria-label="Capa ilustrada de Teeteto, de Platão"><div class="teeteto-frame"><span class="teeteto-kicker">DIÁLOGOS DE PLATÃO</span><div class="teeteto-symbol"><span></span><i></i><b></b></div><strong>TEETETO</strong><small>Sobre o conhecimento</small><div class="teeteto-rule"></div><em>PLATÃO</em></div></div>';
   return;
  }
- try{const doc=await loadDocument(b);const page=await doc.getPage(1);const viewport=page.getViewport({scale:1});const maxW=container.clientWidth||220;const maxH=container.clientHeight||290;const factor=Math.min((maxW-24)/viewport.width,(maxH-24)/viewport.height,1.15);const v=page.getViewport({scale:factor*1.5});const canvas=document.createElement("canvas");canvas.width=v.width;canvas.height=v.height;canvas.style.width=(v.width/1.5)+"px";canvas.style.height=(v.height/1.5)+"px";await page.render({canvasContext:canvas.getContext("2d"),viewport:v}).promise;container.innerHTML="";container.appendChild(canvas);}catch(err){console.warn("Não foi possível renderizar a capa:",b.file,err)}}
+ let doc=null,page=null;
+try{
+ if(!container.isConnected)return;
+ const docLib=await getPdfJs();
+ doc=await docLib.getDocument({url:b.file,disableAutoFetch:true,disableStream:true}).promise;
+ if(!container.isConnected)return;
+ page=await doc.getPage(1);
+ const viewport=page.getViewport({scale:1});
+ const maxW=container.clientWidth||220,maxH=container.clientHeight||290;
+ const factor=Math.min((maxW-24)/viewport.width,(maxH-24)/viewport.height,1);
+ const dpr=Math.min(window.devicePixelRatio||1,1.5);
+ const v=page.getViewport({scale:factor*dpr});
+ const canvas=document.createElement("canvas");
+ canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+ canvas.style.width=(v.width/dpr)+"px";canvas.style.height=(v.height/dpr)+"px";
+ const context=canvas.getContext("2d",{alpha:false});
+ if(!context)throw new Error("Canvas indisponível neste navegador.");
+ await page.render({canvasContext:context,viewport:v}).promise;
+ if(container.isConnected){container.replaceChildren(canvas);container.dataset.coverState="ready";}
+ page.cleanup();
+}catch(err){
+ if(container.isConnected)container.dataset.coverState="failed";
+ console.warn("Não foi possível renderizar a capa:",b.file,err);
+}finally{
+ if(doc){try{await doc.destroy();}catch(cleanupError){}}
+}}
 function showDetails(b){currentBook=b;$("modalTitle").textContent=b.title;$("modalAuthor").textContent="Por "+b.author;$("modalDescription").textContent=b.description;$("modalCategory").textContent=b.category;$("modalMeta").innerHTML=[b.translator,b.publisher,b.pages?b.pages+" páginas":"Documento PDF"].filter(Boolean).map(x=>"<span>"+escapeHtml(x)+"</span>").join("");$("modalCover").innerHTML="";const placeholder=document.createElement("div");placeholder.className="lib-cover-placeholder";placeholder.innerHTML='<span class="ornament">✦</span><strong>'+escapeHtml(b.title)+'</strong><small>'+escapeHtml(b.author)+'</small>';$("modalCover").appendChild(placeholder);renderCover(b,$("modalCover"));$("bookModal").classList.add("is-open");document.body.style.overflow="hidden"}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function closeDetails(){$("bookModal").classList.remove("is-open");document.body.style.overflow=""}
