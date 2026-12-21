@@ -3114,36 +3114,35 @@ root.innerHTML=`
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
   canvas.style.width=width+"px";canvas.style.height=height+"px";
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const count=reduced?0:Math.min(mobile()?75:145,Math.max(35,Math.round(width/9)));
+  const count=reduced?0:Math.min(mobile()?150:320,Math.max(mobile()?110:220,Math.round(width/(mobile()?3.2:2.4))));
   particles=Array.from({length:count},(_,i)=>({
    x:Math.random()*width,
    y:Math.random()*height,
-   size:8+Math.random()* (mobile()?9:15),
-   speed:.22+Math.random()*.72,
-   drift:(Math.random()-.5)*.34,
+   size:7+Math.pow(Math.random(),.72)*(mobile()?18:27),
+   speed:.85+Math.random()*2.65,
+   drift:(Math.random()-.5)*.9,
    char:chars[Math.floor(Math.random()*chars.length)],
-   alpha:.22+Math.random()*.48,
+   alpha:.38+Math.random()*.52,
    angle:(Math.random()-.5)*.5,
-   spin:(Math.random()-.5)*.004
+   spin:(Math.random()-.5)*.012
   }));
   draw(0);
  }
  function draw(time){
   ctx.clearRect(0,0,width,height);
   for(const p of particles){
-   // Maior concentração no alto e na lateral esquerda, como na referência.
-   const edge=Math.max(0,1-p.x/(width*.8));
-   const top=Math.max(0,1-p.y/(height*.72));
-   const visibility=Math.min(.78,p.alpha*(.38+edge*.8+top*.28));
+   // Chuva intensa distribuída por toda a largura, com tamanhos variados.
+   const visibility=Math.min(.9,p.alpha);
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
    ctx.font="serif "+p.size+"px Georgia,serif";
    ctx.fillStyle="rgba(245,245,245,"+visibility+")";
    ctx.fillText(p.char,0,0);ctx.restore();
    if(time){
-    p.y+=p.speed*(mobile()?1.15:1);
-    p.x+=p.drift+(edge*.12);
+    p.y+=p.speed*(mobile()?1.12:1);
+    p.x+=p.drift;
     p.angle+=p.spin;
-    if(p.y>height+24||p.x>width+24){p.y=-20-Math.random()*80;p.x=Math.random()*width*.72;p.char=chars[Math.floor(Math.random()*chars.length)];}
+    if(p.y>height+30){p.y=-20-Math.random()*100;p.x=Math.random()*width;p.char=chars[Math.floor(Math.random()*chars.length)];p.size=7+Math.pow(Math.random(),.72)*(mobile()?18:27);p.speed=.85+Math.random()*2.65;}
+    if(p.x>width+25)p.x=-20;if(p.x< -25)p.x=width+20;
     if(p.x< -20)p.x=width*.6+Math.random()*width*.4;
    }
   }
