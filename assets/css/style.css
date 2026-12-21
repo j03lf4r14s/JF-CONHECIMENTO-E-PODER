@@ -2865,3 +2865,11 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 @media(prefers-reduced-motion:reduce){.lib-card,.lib-featured-book,.lib-header{transition:none!important;animation:none!important}}
 
 
+
+/* Separação visual das coleções por faixa de público */
+.lib-audience-section{margin:0 0 54px}
+.lib-audience-heading{display:flex;align-items:center;gap:14px;margin:0 0 28px;padding:16px 18px;border:1px solid rgba(201,250,81,.28);border-left:4px solid var(--book-accent);border-radius:13px;background:linear-gradient(100deg,rgba(201,250,81,.09),rgba(17,23,40,.42))}
+.lib-audience-heading h2{margin:0;color:var(--book-ink);font-size:clamp(20px,2.5vw,27px);font-weight:850}
+.lib-audience-heading span{font-size:12px;color:var(--book-accent);border:1px solid rgba(201,250,81,.25);border-radius:99px;padding:5px 10px}
+.lib-audience-tag{display:inline-flex;margin:7px 0 0 6px;padding:3px 8px;border:1px solid rgba(201,250,81,.22);border-radius:99px;color:var(--book-muted);font-size:10px;line-height:1.3;vertical-align:middle}
+@media(max-width:600px){.lib-audience-heading{margin-bottom:22px;padding:13px 14px}.lib-audience-heading h2{font-size:20px}}
