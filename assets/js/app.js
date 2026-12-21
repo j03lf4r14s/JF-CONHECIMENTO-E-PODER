@@ -288,7 +288,7 @@ function renderGrid(filter=""){
  list.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');if(!el)return;el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});scheduleCover(b,$("cover-"+b.id));});
 }
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
-async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file,disableAutoFetch:true,disableStream:true}).promise}
+async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file,disableAutoFetch:false,disableStream:false,disableRange:false,rangeChunkSize:65536}).promise}
 const coverQueue=[];let coverWorkers=0;const queuedCoverElements=new WeakSet();
 const coverObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){coverObserver.unobserve(entry.target);const book=books.find(item=>item&&item.id===entry.target.dataset.bookId);if(book)enqueueCover(book,entry.target);}});},{rootMargin:"180px 0px"}):null;
 function scheduleCover(book,container){
@@ -307,22 +307,31 @@ function processCoverQueue(){
   renderCover(item.book,item.container).finally(()=>{coverWorkers--;processCoverQueue();});
  }
 }
+const coverArtworkCache=new Map();
+function rememberCoverArtwork(book,container){
+ const artwork=container&&container.firstElementChild;
+ if(!book||!book.id||!artwork)return;
+ coverArtworkCache.delete(book.id);coverArtworkCache.set(book.id,artwork.cloneNode(true));
+ while(coverArtworkCache.size>24)coverArtworkCache.delete(coverArtworkCache.keys().next().value);
+}
 async function renderCover(b,container){
  if(!b||!b.id||!container)return;
- if(b.coverImage){container.innerHTML='<img src="'+escapeHtml(b.coverImage)+'" alt="Capa de '+escapeHtml(b.title)+'" style="height:100%;width:auto;max-width:100%;object-fit:contain;position:relative;z-index:1;box-shadow:0 14px 35px rgba(0,0,0,.5)">';container.dataset.coverState="ready";return;}
+ const cached=coverArtworkCache.get(b.id);
+ if(cached){container.replaceChildren(cached.cloneNode(true));container.dataset.coverState="ready";return;}
+ if(b.coverImage){container.innerHTML='<img src="'+escapeHtml(b.coverImage)+'" alt="Capa de '+escapeHtml(b.title)+'" decoding="async" style="height:100%;width:auto;max-width:100%;object-fit:contain;position:relative;z-index:1;box-shadow:0 14px 35px rgba(0,0,0,.5)">';container.dataset.coverState="ready";rememberCoverArtwork(b,container);return;}
  if(b.id==="filebo-platao"){
   container.innerHTML='<div class="lib-filebo-cover" role="img" aria-label="Capa ilustrada de Filebo, de Platão"><div class="filebo-frame"><span class="filebo-kicker">DIÁLOGOS DE PLATÃO</span><div class="filebo-emblem"><span></span><i></i><b></b></div><strong>FILEBO</strong><small>O prazer, a vida boa</small><div class="filebo-rule"></div><em>PLATÃO</em></div></div>';
-  return;
+  rememberCoverArtwork(b,container);return;
  }
  if(b.id==="teeteto"){
   container.innerHTML='<div class="lib-teeteto-cover" role="img" aria-label="Capa ilustrada de Teeteto, de Platão"><div class="teeteto-frame"><span class="teeteto-kicker">DIÁLOGOS DE PLATÃO</span><div class="teeteto-symbol"><span></span><i></i><b></b></div><strong>TEETETO</strong><small>Sobre o conhecimento</small><div class="teeteto-rule"></div><em>PLATÃO</em></div></div>';
-  return;
+  rememberCoverArtwork(b,container);return;
  }
  let doc=null,page=null;
 try{
  if(!container.isConnected)return;
  const docLib=await getPdfJs();
- doc=await docLib.getDocument({url:b.file,disableAutoFetch:true,disableStream:true}).promise;
+ doc=await docLib.getDocument({url:b.file,disableAutoFetch:false,disableStream:false,disableRange:false,rangeChunkSize:65536}).promise;
  if(!container.isConnected)return;
  page=await doc.getPage(1);
  const viewport=page.getViewport({scale:1});
@@ -336,7 +345,7 @@ try{
  const context=canvas.getContext("2d",{alpha:false});
  if(!context)throw new Error("Canvas indisponível neste navegador.");
  await page.render({canvasContext:context,viewport:v}).promise;
- if(container.isConnected){container.replaceChildren(canvas);container.dataset.coverState="ready";}
+ if(container.isConnected){container.replaceChildren(canvas);container.dataset.coverState="ready";rememberCoverArtwork(b,container);}
  page.cleanup();
 }catch(err){
  if(container.isConnected){
