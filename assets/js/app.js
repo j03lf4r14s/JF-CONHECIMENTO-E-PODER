@@ -113,7 +113,7 @@ const books = [
 ];
 // Classificação editorial por faixa de público; os demais títulos ficam na coleção adulta.
 const infantBookIds=new Set(["alice-pais-das-maravilhas","vendedora-fosforos","o-pequeno-principe","o-macaco-o-lobo-e-a-raposa","o-cervo-e-o-cavalo","o-lobo-e-a-raposa-o-covil-cobicado","o-leao-e-os-animais-a-pergunta-do-rei","fabulas-de-esopo","anne-de-green-gables","a-arvore-de-natal","o-pequeno-lorde","o-vento-nos-salgueiros","papai-pernilongo","beleza-negra","livro-de-cordel-ludocriarte","um-castelo-bem-assombrado","o-caminhante-e-a-espada","tarzan-dos-macacos"]);
-books.forEach(book=>{book.audience=infantBookIds.has(book.id)?"Infantil e juvenil":"Adulto";});
+books.forEach(book=>{book.audience=infantBookIds.has(book.id)?"Infantil e juvenil":"Adulto";if(book.id!=="filebo-platao"&&book.id!=="teeteto")book.coverImage="./assets/capas/"+book.id+".webp";});
 // Proteção: remove entradas vazias/inválidas antes de qualquer renderização.
 for(let i=books.length-1;i>=0;i--){if(!books[i]||typeof books[i].id!=="string"||!books[i].id.trim())books.splice(i,1);}
 const root=document.getElementById("root");
