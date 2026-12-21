@@ -45,3 +45,5 @@ print(f"\nCapas geradas: {created}/{len(books)}")
 if errors:
     print("\n".join(errors), file=sys.stderr)
     raise SystemExit(1)
+
+# Execução associada à versão atual do catálogo na branch main.
