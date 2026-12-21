@@ -3138,7 +3138,7 @@ root.innerHTML=`
    ctx.fillStyle="rgba(245,245,245,"+visibility+")";
    ctx.fillText(p.char,0,0);ctx.restore();
    if(time){
-    p.y+=p.speed*(mobile()?1.12:1);
+    p.y+=p.speed*3*(mobile()?1.12:1);
     p.x+=p.drift;
     p.angle+=p.spin;
     if(p.y>height+30){p.y=-20-Math.random()*100;p.x=Math.random()*width;p.char=chars[Math.floor(Math.random()*chars.length)];p.size=7+Math.pow(Math.random(),.72)*(mobile()?18:27);p.speed=.85+Math.random()*2.65;}
