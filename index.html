@@ -2617,7 +2617,7 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-stats{display:flex;justify-content:center;gap:12px;margin-top:26px;flex-wrap:wrap}
 .lib-stat{border:1px solid var(--book-line);background:rgba(17,23,40,.72);padding:9px 14px;border-radius:999px;font-size:12px;color:var(--book-muted)}
 .lib-stat b{color:var(--book-accent);margin-right:5px}
-.lib-catalog{position:relative;isolation:isolate;width:100%;max-width:none;margin:0;padding:26px max(20px,calc((100% - 1180px)/2)) 90px;background:linear-gradient(180deg,rgba(6,8,15,.62),rgba(6,8,15,.74)),url("./Generated_Image_pessoas%201.jpeg") center center/cover fixed no-repeat}
+.lib-catalog{position:relative;isolation:isolate;width:100%;max-width:none;margin:0;padding:26px max(20px,calc((100% - 1180px)/2)) 90px;background:#06080f;overflow:hidden}.lib-catalog> :not(canvas){position:relative;z-index:1}.lib-letter-rain{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
 .lib-section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:24px}
 .lib-section-head h2{font-size:25px;margin:0 0 6px;font-weight:800}
 .lib-section-head p{color:var(--book-muted);font-size:13px;margin:0}
@@ -3093,6 +3093,74 @@ root.innerHTML=`
  <div class="reader-stage" id="readerStage"><div class="reader-loading" id="readerLoading">Preparando texto para leitura...</div><article class="reader-ebook" id="readerEbook"></article></div>
  <div class="reader-status" id="readerStatus">Leitura confortável em qualquer tela.</div>
 </section>`;
+
+// Fundo animado de letras: substitui a imagem decorativa do catálogo.
+(function setupLetterRain(){
+ const canvas=document.getElementById("libLetterRain");
+ const section=canvas&&canvas.parentElement;
+ if(!canvas||!section)return;
+ const ctx=canvas.getContext("2d",{alpha:true});
+ if(!ctx)return;
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÀÂÃÉÊÍÓÔÕÚÇ+-=*&%#@";
+ let width=0,height=0,dpr=1,particles=[],raf=0,last=0;
+ const mobile=()=>window.innerWidth<650;
+ function resize(){
+  const rect=section.getBoundingClientRect();
+  width=Math.max(1,Math.round(rect.width));
+  height=Math.max(1,Math.round(rect.height));
+  dpr=Math.min(window.devicePixelRatio||1,1.5);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  canvas.style.width=width+"px";canvas.style.height=height+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const count=reduced?0:Math.min(mobile()?75:145,Math.max(35,Math.round(width/9)));
+  particles=Array.from({length:count},(_,i)=>({
+   x:Math.random()*width,
+   y:Math.random()*height,
+   size:8+Math.random()* (mobile()?9:15),
+   speed:.22+Math.random()*.72,
+   drift:(Math.random()-.5)*.34,
+   char:chars[Math.floor(Math.random()*chars.length)],
+   alpha:.22+Math.random()*.48,
+   angle:(Math.random()-.5)*.5,
+   spin:(Math.random()-.5)*.004
+  }));
+  draw(0);
+ }
+ function draw(time){
+  ctx.clearRect(0,0,width,height);
+  for(const p of particles){
+   // Maior concentração no alto e na lateral esquerda, como na referência.
+   const edge=Math.max(0,1-p.x/(width*.8));
+   const top=Math.max(0,1-p.y/(height*.72));
+   const visibility=Math.min(.78,p.alpha*(.38+edge*.8+top*.28));
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
+   ctx.font="serif "+p.size+"px Georgia,serif";
+   ctx.fillStyle="rgba(245,245,245,"+visibility+")";
+   ctx.fillText(p.char,0,0);ctx.restore();
+   if(time){
+    p.y+=p.speed*(mobile()?1.15:1);
+    p.x+=p.drift+(edge*.12);
+    p.angle+=p.spin;
+    if(p.y>height+24||p.x>width+24){p.y=-20-Math.random()*80;p.x=Math.random()*width*.72;p.char=chars[Math.floor(Math.random()*chars.length)];}
+    if(p.x< -20)p.x=width*.6+Math.random()*width*.4;
+   }
+  }
+ }
+ function animate(time){
+  if(document.hidden){raf=0;return;}
+  if(time-last>32){draw(time);last=time;}
+  raf=requestAnimationFrame(animate);
+ }
+ resize();
+ if(!reduced){raf=requestAnimationFrame(animate);}
+ if("ResizeObserver" in window){new ResizeObserver(resize).observe(section);}
+ else window.addEventListener("resize",resize,{passive:true});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}
+  else if(!reduced&&!raf){last=0;raf=requestAnimationFrame(animate);}
+ });
+})(); 
 
 // Ativa o comportamento depois que o cabeçalho foi criado em root.innerHTML.
 const siteHeader=root.querySelector(".lib-header");
