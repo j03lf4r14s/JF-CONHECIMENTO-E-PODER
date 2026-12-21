@@ -125,7 +125,7 @@ books.forEach(book=>{book.audience=infantBookIds.has(book.id)?"Infantil e juveni
 const researchedCovers={
  "teeteto":"https://martinsfontespaulista.vteximg.com.br/arquivos/ids/1679248-1000-1000/1127896.jpg?v=638732512407930000",
  "filebo-platao":"https://static.wixstatic.com/media/985f83_3a50c35b613d42ef963590bdb2c188c8~mv2.jpg",
- "pai-rico-pai-pobre":"https://bemol.vtexassets.com/arquivos/ids/190700-800-800?aspect=true&height=800&v=639034395730530000&width=800"
+ "pai-rico-pai-pobre":"https://americanas.vtexassets.com/arquivos/ids/30571032/132341907_1SZ.jpg?v=638984724845830000"
 };
 books.forEach(book=>{if(researchedCovers[book.id])book.coverImage=researchedCovers[book.id];});
 // Proteção: remove entradas vazias/inválidas antes de qualquer renderização.
