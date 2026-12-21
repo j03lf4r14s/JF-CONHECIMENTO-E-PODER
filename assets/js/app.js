@@ -111,6 +111,9 @@ const books = [
  {id:"macbeth",title:"Macbeth",author:"William Shakespeare",translator:"",publisher:"",pages:null,category:"Teatro e Literatura",file:"./livros/literatura/macbeth.pdf",description:"Tragédia sobre ambição, poder, culpa e consequências morais, acompanhando a ascensão e a queda de um nobre escocês."},
  {id:"memorias-postumas-de-bras-cubas",title:"Memórias Póstumas de Brás Cubas",author:"Machado de Assis",translator:"",publisher:"",pages:null,category:"Literatura Brasileira",file:"./livros/literatura/memorias-postumas-de-bras-cubas.pdf",description:"Narrado por um defunto-autor, o romance combina ironia e crítica social para refletir sobre a sociedade e as contradições humanas."}
 ];
+// Classificação editorial por faixa de público; os demais títulos ficam na coleção adulta.
+const infantBookIds=new Set(["alice-pais-das-maravilhas","vendedora-fosforos","o-pequeno-principe","o-macaco-o-lobo-e-a-raposa","o-cervo-e-o-cavalo","o-lobo-e-a-raposa-o-covil-cobicado","o-leao-e-os-animais-a-pergunta-do-rei","fabulas-de-esopo","anne-de-green-gables","a-arvore-de-natal","o-pequeno-lorde","o-vento-nos-salgueiros","papai-pernilongo","beleza-negra","livro-de-cordel-ludocriarte","um-castelo-bem-assombrado","o-caminhante-e-a-espada","tarzan-dos-macacos"]);
+books.forEach(book=>{book.audience=infantBookIds.has(book.id)?"Infantil e juvenil":"Adulto";});
 // Proteção: remove entradas vazias/inválidas antes de qualquer renderização.
 for(let i=books.length-1;i>=0;i--){if(!books[i]||typeof books[i].id!=="string"||!books[i].id.trim())books.splice(i,1);}
 const root=document.getElementById("root");
@@ -142,6 +145,7 @@ root.innerHTML=`
    <label class="lib-search"><span>⌕</span><input id="bookSearch" type="search" placeholder="Buscar por título ou autor..." aria-label="Buscar livros"></label>
   </div>
   <div class="lib-filters" aria-label="Filtros do catálogo">
+   <label class="lib-filter-field"><span>Público</span><select id="audienceFilter" aria-label="Filtrar por público"><option value="">Adulto e infantil</option><option value="Infantil e juvenil">Infantil e juvenil</option><option value="Adulto">Adulto</option></select></label>
    <label class="lib-filter-field"><span>Categoria</span><select id="categoryFilter" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select></label>
    <label class="lib-filter-field"><span>Autor</span><select id="authorFilter" aria-label="Filtrar por autor"><option value="">Todos os autores</option></select></label>
    <div class="lib-filter-count" id="catalogCount" aria-live="polite"></div>
@@ -266,25 +270,32 @@ let pdfjs=null,currentBook=null,pdfDoc=null,pageNum=1,scale=1,readerZoom=1,rende
 const $=id=>document.getElementById(id);
 function cardMarkup(b){return `<article class="lib-card" data-book="${b.id}" tabindex="0" role="button" aria-label="Ver detalhes de ${b.title}">
  <div class="lib-cover" id="cover-${b.id}"><div class="lib-cover-placeholder"><span class="ornament">✦</span><strong>${b.title}</strong><small>${b.author}</small></div></div>
- <div class="lib-card-body"><span class="lib-tag">${b.category}</span><h3>${b.title}</h3><div class="lib-author">${b.author}</div><div class="lib-card-foot"><span>${b.pages?b.pages+" páginas":"PDF disponível"}</span><span class="lib-open-label">Ver livro ↗</span></div></div></article>`}
+ <div class="lib-card-body"><span class="lib-tag">${b.category}</span><span class="lib-audience-tag">${b.audience}</span><h3>${b.title}</h3><div class="lib-author">${b.author}</div><div class="lib-card-foot"><span>${b.pages?b.pages+" páginas":"PDF disponível"}</span><span class="lib-open-label">Ver livro ↗</span></div></div></article>`}
 function setupCatalogFilters(){
  const categories=[...new Set(books.map(b=>b.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
  const authors=[...new Set(books.map(b=>b.author).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
  categories.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;$("categoryFilter").appendChild(option)});
  authors.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;$("authorFilter").appendChild(option)});
+ $("audienceFilter").addEventListener("change",()=>renderGrid($("bookSearch").value));
  $("categoryFilter").addEventListener("change",()=>renderGrid($("bookSearch").value));
  $("authorFilter").addEventListener("change",()=>renderGrid($("bookSearch").value));
 }
 function renderGrid(filter=""){
  const q=filter.trim().toLocaleLowerCase("pt-BR");
+ const audience=$("audienceFilter").value;
  const category=$("categoryFilter").value;
  const author=$("authorFilter").value;
- const list=books.filter(b=>(!category||b.category===category)&&(!author||b.author===author)&&(b.title+" "+b.author+" "+b.category).toLocaleLowerCase("pt-BR").includes(q));
+ const list=books.filter(b=>(!audience||b.audience===audience)&&(!category||b.category===category)&&(!author||b.author===author)&&(b.title+" "+b.author+" "+b.category+" "+b.audience).toLocaleLowerCase("pt-BR").includes(q));
  $("catalogCount").textContent=list.length+" de "+books.length+" livros";
  if(!list.length){grid.innerHTML='<div class="lib-empty">Nenhum livro encontrado com esses filtros.</div>';return}
- const groups=new Map();
- list.forEach(book=>{if(!groups.has(book.author))groups.set(book.author,[]);groups.get(book.author).push(book)});
- grid.innerHTML=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt-BR")).map(([name,items])=>'<section class="lib-author-group"><div class="lib-author-heading"><h3>'+escapeHtml(name)+'</h3><span>'+items.length+(items.length===1?' livro':' livros')+'</span></div><div class="lib-grid">'+items.map(cardMarkup).join("")+'</div></section>').join("");
+ const audiences=["Infantil e juvenil","Adulto"].filter(value=>list.some(book=>book.audience===value));
+ grid.innerHTML=audiences.map(audienceName=>{
+  const audienceBooks=list.filter(book=>book.audience===audienceName);
+  const authors=new Map();
+  audienceBooks.forEach(book=>{if(!authors.has(book.author))authors.set(book.author,[]);authors.get(book.author).push(book)});
+  const authorSections=[...authors.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt-BR")).map(([name,items])=>'<section class="lib-author-group"><div class="lib-author-heading"><h3>'+escapeHtml(name)+'</h3><span>'+items.length+(items.length===1?' livro':' livros')+'</span></div><div class="lib-grid">'+items.map(cardMarkup).join("")+'</div></section>').join("");
+  return '<section class="lib-audience-section"><div class="lib-audience-heading"><h2>'+audienceName+'</h2><span>'+audienceBooks.length+(audienceBooks.length===1?' livro':' livros')+'</span></div>'+authorSections+'</section>';
+ }).join("");
  list.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');if(!el)return;el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});scheduleCover(b,$("cover-"+b.id));});
 }
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
