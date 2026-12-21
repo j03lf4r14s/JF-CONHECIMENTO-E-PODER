@@ -121,6 +121,12 @@ const books = [
 // Classificação editorial por faixa de público; os demais títulos ficam na coleção adulta.
 const infantBookIds=new Set(["alice-pais-das-maravilhas","vendedora-fosforos","o-pequeno-principe","o-macaco-o-lobo-e-a-raposa","o-cervo-e-o-cavalo","o-lobo-e-a-raposa-o-covil-cobicado","o-leao-e-os-animais-a-pergunta-do-rei","fabulas-de-esopo","anne-de-green-gables","a-arvore-de-natal","o-pequeno-lorde","o-vento-nos-salgueiros","papai-pernilongo","beleza-negra","livro-de-cordel-ludocriarte","um-castelo-bem-assombrado","o-caminhante-e-a-espada","tarzan-dos-macacos"]);
 books.forEach(book=>{book.audience=infantBookIds.has(book.id)?"Infantil e juvenil":"Adulto";book.coverImage="./assets/capas/"+book.id+".webp";});
+// Capas de referência pesquisadas para os dois diálogos de Platão sem capa visível.
+const researchedCovers={
+ "teeteto":"https://martinsfontespaulista.vteximg.com.br/arquivos/ids/1679248-1000-1000/1127896.jpg?v=638732512407930000",
+ "filebo-platao":"https://static.wixstatic.com/media/985f83_3a50c35b613d42ef963590bdb2c188c8~mv2.jpg"
+};
+books.forEach(book=>{if(researchedCovers[book.id])book.coverImage=researchedCovers[book.id];});
 // Proteção: remove entradas vazias/inválidas antes de qualquer renderização.
 for(let i=books.length-1;i>=0;i--){if(!books[i]||typeof books[i].id!=="string"||!books[i].id.trim())books.splice(i,1);}
 const root=document.getElementById("root");
