@@ -7,8 +7,8 @@ Biblioteca digital com catálogo de livros em PDF e leitor integrado.
 - `index.html`: ponto de entrada da aplicação.
 - `assets/css/style.css`: estilos e identidade visual.
 - `assets/js/app.js`: catálogo, leitor PDF, destaques e interações.
-- `imagem/`: imagens de fundo e recursos visuais atualmente utilizados.
-- `capas/`: capas ilustradas personalizadas.
+- `assets/imagens/`: imagens de fundo e recursos visuais.
+- `assets/imagens/capas/`: capas ilustradas personalizadas.
 - `livros/filosofia/`: obras de filosofia, ética, política e estratégia.
 - `livros/literatura/`: romances, contos, aventura, mistério, teatro e ficção.
 - `livros/desenvolvimento-pessoal/`: liderança e desenvolvimento pessoal.
