@@ -329,7 +329,14 @@ async function renderCover(b,container){
  if(!b||!b.id||!container)return;
  const cached=coverArtworkCache.get(b.id);
  if(cached){container.replaceChildren(cached.cloneNode(true));container.dataset.coverState="ready";return;}
- if(b.coverImage){container.innerHTML='<img src="'+escapeHtml(b.coverImage)+'" alt="Capa de '+escapeHtml(b.title)+'" decoding="async" style="height:100%;width:auto;max-width:100%;object-fit:contain;position:relative;z-index:1;box-shadow:0 14px 35px rgba(0,0,0,.5)">';container.dataset.coverState="ready";rememberCoverArtwork(b,container);return;}
+ if(b.coverImage){
+  const image=document.createElement("img");
+  image.src=b.coverImage;image.alt="Capa de "+(b.title||"livro");image.decoding="async";image.loading="lazy";
+  image.style.cssText="height:100%;width:auto;max-width:100%;object-fit:contain;position:relative;z-index:1;box-shadow:0 14px 35px rgba(0,0,0,.5)";
+  image.addEventListener("load",()=>{if(container.isConnected){container.dataset.coverState="ready";rememberCoverArtwork(b,container)}},{once:true});
+  image.addEventListener("error",()=>{if(container.isConnected){delete b.coverImage;renderCover(b,container)}},{once:true});
+  container.replaceChildren(image);return;
+ }
  if(b.id==="filebo-platao"){
   container.innerHTML='<div class="lib-filebo-cover" role="img" aria-label="Capa ilustrada de Filebo, de Platão"><div class="filebo-frame"><span class="filebo-kicker">DIÁLOGOS DE PLATÃO</span><div class="filebo-emblem"><span></span><i></i><b></b></div><strong>FILEBO</strong><small>O prazer, a vida boa</small><div class="filebo-rule"></div><em>PLATÃO</em></div></div>';
   rememberCoverArtwork(b,container);return;
