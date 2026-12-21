@@ -3114,7 +3114,7 @@ root.innerHTML=`
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
   canvas.style.width=width+"px";canvas.style.height=height+"px";
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const count=reduced?0:Math.min(mobile()?150:320,Math.max(mobile()?110:220,Math.round(width/(mobile()?3.2:2.4))));
+  const count=reduced?0:Math.min(mobile()?320:850,Math.max(mobile()?220:520,Math.round(width/(mobile()?1.55:1.15))));
   particles=Array.from({length:count},(_,i)=>({
    x:Math.random()*width,
    y:Math.random()*height,
@@ -3138,7 +3138,7 @@ root.innerHTML=`
    ctx.fillStyle="rgba(245,245,245,"+visibility+")";
    ctx.fillText(p.char,0,0);ctx.restore();
    if(time){
-    p.y+=p.speed*3*(mobile()?1.12:1);
+    p.y+=p.speed*9*(mobile()?1.12:1);
     p.x+=p.drift;
     p.angle+=p.spin;
     if(p.y>height+30){p.y=-20-Math.random()*100;p.x=Math.random()*width;p.char=chars[Math.floor(Math.random()*chars.length)];p.size=7+Math.pow(Math.random(),.72)*(mobile()?18:27);p.speed=.85+Math.random()*2.65;}
