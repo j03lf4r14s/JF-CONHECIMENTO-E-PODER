@@ -3,6 +3,8 @@
 from pathlib import Path
 import re
 import sys
+from io import BytesIO
+from urllib.request import Request, urlopen
 import fitz
 from PIL import Image
 
@@ -17,9 +19,28 @@ if not books:
     raise SystemExit("Nenhum livro foi localizado no catálogo app.js.")
 
 OUT.mkdir(parents=True, exist_ok=True)
+# Capa editorial de referência para o material didático "As Tiras da Mafalda".
+# O PDF é uma seleção temática de tiras, não uma edição comercial com capa própria.
+remote_covers = {
+    "as-tiras-da-mafalda-1-parte": "https://martinsfontespaulista.vteximg.com.br/arquivos/ids/666143-1000-1000/681733_ampliada.jpg?v=637261976555200000"
+}
 created = 0
 errors = []
 for book_id, relative_pdf in books:
+    if book_id in remote_covers:
+        try:
+            request = Request(remote_covers[book_id], headers={"User-Agent": "Mozilla/5.0"})
+            with urlopen(request, timeout=30) as response:
+                image = Image.open(BytesIO(response.read())).convert("RGB")
+            image.thumbnail((460, 680), Image.Resampling.LANCZOS)
+            target = OUT / f"{book_id}.webp"
+            image.save(target, "WEBP", quality=82, method=6)
+            created += 1
+            print(f"OK {book_id}: capa editorial de referência ({target.stat().st_size} bytes)")
+            continue
+        except Exception as exc:
+            errors.append(f"Falha ao baixar capa de referência de {book_id}: {exc}")
+            continue
     pdf_path = (ROOT / relative_pdf.removeprefix("./")).resolve()
     if not pdf_path.is_file():
         errors.append(f"PDF não encontrado: {relative_pdf} ({book_id})")
@@ -49,3 +70,5 @@ if errors:
 # Execução associada à versão atual do catálogo na branch main.
 
 # Atualizado para processar também os novos títulos adicionados ao catálogo.
+
+# Capa de referência da Mafalda incluída no catálogo em 22/12/2026.
