@@ -62,6 +62,31 @@ for book_id, relative_pdf in books:
     except Exception as exc:
         errors.append(f"Falha em {book_id}: {exc}")
 
+# Verificação integral: abre todos os PDFs do repositório e renderiza cada página.
+# Inclui arquivos ainda não cadastrados na biblioteca, para detectar PDFs quebrados.
+all_pdfs = sorted((ROOT / "livros").rglob("*.pdf"))
+valid_pdfs = 0
+checked_pages = 0
+for pdf_path in all_pdfs:
+    relative = pdf_path.relative_to(ROOT)
+    try:
+        with fitz.open(pdf_path) as doc:
+            if doc.page_count < 1:
+                raise ValueError("PDF sem páginas")
+            for page_number in range(doc.page_count):
+                page = doc.load_page(page_number)
+                # Renderização reduzida confirma que a página pode ser interpretada.
+                pix = page.get_pixmap(matrix=fitz.Matrix(0.15, 0.15), alpha=False)
+                if pix.width < 1 or pix.height < 1:
+                    raise ValueError(f"Página {page_number + 1} sem dimensões válidas")
+                checked_pages += 1
+            valid_pdfs += 1
+            print(f"PDF ÍNTEGRO: {relative} ({doc.page_count} páginas)")
+    except Exception as exc:
+        errors.append(f"PDF com falha: {relative}: {exc}")
+
+print(f"\nVerificação integral: {valid_pdfs}/{len(all_pdfs)} PDFs; {checked_pages} páginas renderizadas.")
+
 print(f"\nCapas geradas: {created}/{len(books)}")
 if errors:
     print("\n".join(errors), file=sys.stderr)
