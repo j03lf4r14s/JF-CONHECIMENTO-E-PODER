@@ -483,8 +483,8 @@ function renderReflowedBook(pages){
 }
 async function openReader(b){
  currentBook=b;
- readerZoom=1;
- $("readerZoomValue").textContent="100%";
+ readerZoom=2;
+ $("readerZoomValue").textContent="200%";
  closeDetails();
  const reader=$("reader");
  if(!reader){console.error("Leitor não encontrado no HTML.");return;}
