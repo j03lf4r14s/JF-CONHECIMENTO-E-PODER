@@ -152,6 +152,7 @@ root.innerHTML=`
 <div class="lib-shell">
  <header class="lib-header"><div class="lib-wrap lib-top">
   <a class="lib-brand" href="#"><span class="lib-mark">JF</span><span><strong>JF CONHECIMENTO E PODER</strong><small>Conhecimento sem limites</small></span></a>
+  <label class="lib-search" aria-label="Pesquisar no catálogo"><span>⌕</span><input id="bookSearch" type="search" placeholder="Buscar livro ou autor..." aria-label="Buscar livros"></label>
   <div class="lib-nav">Biblioteca digital · leitura online</div>
  </div></header>
  <section class="lib-hero lib-wrap">
@@ -172,8 +173,7 @@ root.innerHTML=`
  <main class="lib-catalog lib-wrap">
    <canvas class="lib-letter-rain" id="libLetterRain" aria-hidden="true"></canvas>
   <div class="lib-section-head"><div><div class="lib-kicker">Explore a coleção</div><h2>Catálogo de livros</h2><p>Selecione uma capa para conhecer a obra e começar a leitura.</p></div>
-   <label class="lib-search"><span>⌕</span><input id="bookSearch" type="search" placeholder="Buscar por título ou autor..." aria-label="Buscar livros"></label>
-  </div>
+   </div>
   <div class="lib-filters" aria-label="Filtros do catálogo">
    <label class="lib-filter-field"><span>Público</span><select id="audienceFilter" aria-label="Filtrar por público"><option value="">Adulto e infantil</option><option value="Infantil e juvenil">Infantil e juvenil</option><option value="Adulto">Adulto</option></select></label>
    <label class="lib-filter-field"><span>Categoria</span><select id="categoryFilter" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select></label>
