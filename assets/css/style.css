@@ -2588,6 +2588,9 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 .lib-brand strong{display:block;font-size:17px;letter-spacing:.02em}
 .lib-brand small{display:block;color:var(--book-muted);font-size:10px;letter-spacing:.22em;text-transform:uppercase;margin-top:3px}
 .lib-nav{font-size:12px;color:var(--book-muted);letter-spacing:.12em;text-transform:uppercase}
+ .lib-top .lib-search{width:min(360px,38vw);flex:0 1 360px;margin-left:auto}
+ .lib-top .lib-search input{min-height:42px;padding-top:10px;padding-bottom:10px}
+ .lib-top .lib-search span{top:9px}
 .lib-hero{position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:none;padding:100px max(20px,calc((100% - 1180px)/2)) 52px;text-align:center;background:linear-gradient(180deg,rgba(4,7,13,.48),rgba(4,7,13,.78) 58%,#06080f 100%),url("../imagens/—Pngtree—a peaceful library scene with_15938071.png") center 43%/cover no-repeat;border-bottom:1px solid var(--book-line)}.lib-hero:before{content:none}
 .lib-kicker{color:var(--book-accent);font-size:11px;font-weight:800;letter-spacing:.32em;text-transform:uppercase}
 .lib-hero h1{font-size:clamp(38px,7vw,72px);line-height:1.04;letter-spacing:-.045em;margin:17px 0 16px;font-weight:900}
@@ -2801,7 +2804,10 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
  html,body{width:100%;max-width:100%;overflow-x:hidden}
  .lib-shell{width:100%;overflow-x:clip}
  .lib-header{width:100%}
- .lib-top{height:auto;min-height:62px;padding-top:8px;padding-bottom:8px;gap:8px}
+ .lib-top{height:auto;min-height:62px;padding-top:9px;padding-bottom:10px;gap:10px;flex-wrap:wrap}
+ .lib-top .lib-brand{flex:1 1 auto}
+ .lib-top .lib-search{order:3;flex:1 0 100%;width:100%;margin:0}
+ .lib-top .lib-nav{display:none}
  .lib-brand{gap:8px;min-width:0}
  .lib-mark{flex:0 0 36px;width:36px;height:36px}
  .lib-brand strong{font-size:clamp(12px,3.5vw,15px);line-height:1.2;white-space:normal}
