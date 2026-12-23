@@ -166,7 +166,7 @@ root.innerHTML=`
     <button class="lib-featured-book book-left" data-featured="0" aria-label="Abrir livro em destaque"><span class="lib-featured-cover" id="featuredCover0"></span><span class="lib-featured-caption"><b></b><small></small></span></button>
     <button class="lib-featured-book book-center" data-featured="1" aria-label="Abrir livro em destaque"><span class="lib-featured-cover" id="featuredCover1"></span><span class="lib-featured-caption"><b></b><small></small></span></button>
     <button class="lib-featured-book book-right" data-featured="2" aria-label="Abrir livro em destaque"><span class="lib-featured-cover" id="featuredCover2"></span><span class="lib-featured-caption"><b></b><small></small></span></button>
-    <div class="lib-featured-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="lib-featured-dots" aria-hidden="true"></div>
    </div>
   </section>
  </section>
@@ -646,54 +646,71 @@ renderGrid();
 function setupFeaturedBooks(){
  const orbit=$("featuredBooks");
  if(!orbit)return;
- // Destaques fixos: somente estas três obras, sem rotação automática.
- const featuredIds=["a-volta-ao-mundo","alice-pais-das-maravilhas","psicologia-financeira"];
+ // Cinco destaques; três capas ficam visíveis simultaneamente.
+ const featuredIds=["a-volta-ao-mundo","alice-pais-das-maravilhas","psicologia-financeira","o-pequeno-principe","o-principe"];
  const featuredBooks=featuredIds.map(id=>books.find(book=>book&&book.id===id)).filter(Boolean);
  if(!featuredBooks.length)return;
  let start=0,paused=false,timer=null,changing=false;
  const slots=[...orbit.querySelectorAll("[data-featured]")];
  const featuredCoverCache=new Map();
+ const dots=orbit.querySelector(".lib-featured-dots");
+ if(dots)dots.innerHTML=featuredBooks.map((_,i)=>'<i data-dot="'+i+'"></i>').join("");
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- async function renderFeaturedCover(book,container){
-  if(!book||!book.id||!container)return;
-  const cached=featuredCoverCache.get(book.id);
-  if(cached){
-   featuredCoverCache.delete(book.id);featuredCoverCache.set(book.id,cached);
-   container.replaceChildren(cached.cloneNode(true));return;
-  }
-  await renderCover(book,container);
-  const artwork=container.firstElementChild;
-  if(artwork){
-   featuredCoverCache.set(book.id,artwork.cloneNode(true));
-   if(featuredCoverCache.size>5)featuredCoverCache.delete(featuredCoverCache.keys().next().value);
-  }
+ async function getCoverArtwork(book){
+  if(featuredCoverCache.has(book.id))return featuredCoverCache.get(book.id).cloneNode(true);
+  const holder=document.createElement("span");
+  holder.className="lib-featured-cover";
+  await renderCover(book,holder);
+  const artwork=holder.firstElementChild;
+  if(!artwork)return null;
+  featuredCoverCache.set(book.id,artwork.cloneNode(true));
+  if(featuredCoverCache.size>featuredBooks.length)featuredCoverCache.delete(featuredCoverCache.keys().next().value);
+  return artwork;
  }
- async function showWindow(animate=false){
+ async function showWindow(){
   if(changing)return;
   changing=true;
-  if(animate){
-   slots.forEach(button=>button.classList.add("is-switching"));
-   await wait(350);
-  }
+  const prepared=[];
   for(let index=0;index<slots.length;index++){
-   const button=slots[index];
    const item=featuredBooks[(start+index)%featuredBooks.length];
+   const artwork=await getCoverArtwork(item);
+   prepared.push({item,artwork});
+  }
+  // Só troca o conteúdo depois que as três capas estão prontas: evita flash branco.
+  slots.forEach((button,index)=>{
+   const {item,artwork}=prepared[index];
    const cover=$("featuredCover"+index);
    const caption=button.querySelector(".lib-featured-caption");
-   if(!item||!cover||!caption)continue;
+   if(!item||!cover||!caption)return;
    button.dataset.bookId=item.id;
    button.setAttribute("aria-label","Abrir "+item.title+" — "+item.author);
+   if(artwork)cover.replaceChildren(artwork);
    caption.innerHTML="<b>"+escapeHtml(item.title)+"</b><small>"+escapeHtml(item.author)+"</small>";
-   await renderFeaturedCover(item,cover);
-  }
-  if(animate)requestAnimationFrame(()=>slots.forEach(button=>button.classList.remove("is-switching")));
+  });
+  if(dots)[...dots.children].forEach((dot,i)=>dot.classList.toggle("is-active",i===start));
+  orbit.classList.remove("is-transitioning");
   changing=false;
+ }
+ function schedule(){
+  clearInterval(timer);
+  timer=setInterval(async()=>{
+   if(paused||changing||document.hidden)return;
+   orbit.classList.add("is-transitioning");
+   await wait(420);
+   start=(start+1)%featuredBooks.length;
+   await showWindow();
+  },15000);
  }
  slots.forEach(button=>button.addEventListener("click",()=>{
   const item=books.find(entry=>entry&&entry.id===button.dataset.bookId);
   if(item)showDetails(item);
  }));
- // Os três livros permanecem fixos; não há temporizador nem troca automática.
- showWindow();
+ orbit.addEventListener("mouseenter",()=>{paused=true;});
+ orbit.addEventListener("mouseleave",()=>{paused=false;});
+ orbit.addEventListener("focusin",()=>{paused=true;});
+ orbit.addEventListener("focusout",()=>{paused=false;});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!paused)schedule();});
+ showWindow().then(schedule);
 }
+
 setupFeaturedBooks();
