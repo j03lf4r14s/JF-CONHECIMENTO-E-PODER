@@ -315,7 +315,7 @@ function renderGrid(filter="",requestedPage=1){
  const audience=$("audienceFilter").value;
  const category=$("categoryFilter").value;
  const author=$("authorFilter").value;
- const list=books.filter(b=>(!audience||b.audience===audience)&&(!category||b.category===category)&&(!author||b.author===author)&&(b.title+" "+b.author+" "+b.category+" "+b.audience).toLocaleLowerCase("pt-BR").includes(q));
+ const list=books.filter(b=>(!audience||b.audience===audience)&&(!category||b.category===category)&&(!author||b.author===author)&&(b.title+" "+b.author+" "+b.category+" "+b.audience).toLocaleLowerCase("pt-BR").includes(q)).sort((a,b)=>a.title.localeCompare(b.title,"pt-BR",{sensitivity:"base",numeric:true}));
  const pageSize=20,totalPages=Math.max(1,Math.ceil(list.length/pageSize));
  const page=Math.min(Math.max(1,Number(requestedPage)||1),totalPages);
  const startIndex=(page-1)*pageSize,pageBooks=list.slice(startIndex,startIndex+pageSize);
