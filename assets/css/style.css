@@ -2900,4 +2900,4 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 
 
 /* Catálogo em quatro colunas, com livros organizados alfabeticamente pelo título */
-@media(min-width:801px){.lib-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:801px){.lib-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
