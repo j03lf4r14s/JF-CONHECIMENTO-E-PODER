@@ -483,8 +483,8 @@ function renderReflowedBook(pages){
 }
 async function openReader(b){
  currentBook=b;
- readerZoom=2;
- $("readerZoomValue").textContent="200%";
+ readerZoom=window.matchMedia("(max-width: 650px)").matches?1:2;
+ $("readerZoomValue").textContent=Math.round(readerZoom*100)+"%";
  closeDetails();
  const reader=$("reader");
  if(!reader){console.error("Leitor não encontrado no HTML.");return;}
@@ -502,10 +502,18 @@ async function openReader(b){
   const saved=Number(localStorage.getItem("dgm-reading-"+b.id)||1);
   if(b.id==="psicologia-financeira"){
    const extractedPages=[];
-   for(let n=1;n<=pdfDoc.numPages;n++){
-    const page=await pdfDoc.getPage(n);
-    const content=await page.getTextContent();
-    extractedPages.push({page:n,paragraphs:organizePdfText(content)});
+   const extractBatchSize=8;
+   for(let start=1;start<=pdfDoc.numPages;start+=extractBatchSize){
+    const batch=await Promise.all(Array.from({length:Math.min(extractBatchSize,pdfDoc.numPages-start+1)},async(_,index)=>{
+     const n=start+index;
+     const page=await pdfDoc.getPage(n);
+     const content=await page.getTextContent();
+     const result={page:n,paragraphs:organizePdfText(content)};
+     page.cleanup();
+     return result;
+    }));
+    extractedPages.push(...batch);
+    $("readerLoading").textContent="Preparando leitura adaptável... "+Math.min(start+extractBatchSize-1,pdfDoc.numPages)+" de "+pdfDoc.numPages+" páginas";
    }
    if(extractedTextLooksReadable(extractedPages)){
     reader.classList.add("is-reflowable");
@@ -521,10 +529,18 @@ async function openReader(b){
   }
   reader.classList.remove("is-reflowable");
   const pages=[];
-  for(let n=1;n<=pdfDoc.numPages;n++){
-   const page=await pdfDoc.getPage(n);
-   const viewport=page.getViewport({scale:1});
-   pages.push({page:n,width:viewport.width,height:viewport.height});
+  const metadataBatchSize=12;
+  for(let start=1;start<=pdfDoc.numPages;start+=metadataBatchSize){
+   const batch=await Promise.all(Array.from({length:Math.min(metadataBatchSize,pdfDoc.numPages-start+1)},async(_,index)=>{
+    const n=start+index;
+    const page=await pdfDoc.getPage(n);
+    const viewport=page.getViewport({scale:1});
+    const metadata={page:n,width:viewport.width,height:viewport.height};
+    page.cleanup();
+    return metadata;
+   }));
+   pages.push(...batch);
+   $("readerLoading").textContent="Preparando páginas do livro... "+Math.min(start+metadataBatchSize-1,pdfDoc.numPages)+" de "+pdfDoc.numPages;
   }
   $("readerEbook").innerHTML=pages.map(p=>'<section class="ebook-source-page original-pdf-page" id="ebook-page-'+p.page+'" data-page="'+p.page+'"><canvas class="original-pdf-canvas" aria-label="Página '+p.page+' do documento original"></canvas></section>').join("");
   $("readerLoading").hidden=true;
