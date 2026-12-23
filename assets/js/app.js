@@ -453,35 +453,79 @@ function organizePdfText(content){
  if(buffer.trim())paragraphs.push(buffer.trim());
  return paragraphs.map(p=>p.replace(/\\s+/g," ").replace(/\\s+([,.;:!?])/g,"$1").trim()).filter(Boolean);
 }
+function extractedTextLooksReadable(pages){
+ const text=pages.map(page=>page.paragraphs.join(" ")).join(" ").trim();
+ if(text.length<1800)return false;
+ const letters=(text.match(/[\\p{L}]/gu)||[]).length;
+ const words=text.match(/[\\p{L}]{2,}/gu)||[];
+ const vowels=(text.match(/[aeiouáéíóúâêôãõ]/gi)||[]).length;
+ const strange=(text.match(/[\\uE000-\\uF8FF\\uFFFD]/g)||[]).length;
+ return letters/text.length>.58&&words.length>260&&vowels/Math.max(1,letters)>.19&&strange<Math.max(4,text.length*.001);
+}
+function renderReflowedBook(pages){
+ const article=$("readerEbook");
+ article.innerHTML="";
+ pages.forEach((page,index)=>{
+  if(!page.paragraphs.length)return;
+  const section=document.createElement("section");
+  section.className="ebook-source-page reflow-page";
+  section.dataset.page=String(page.page);
+  section.id="ebook-page-"+page.page;
+  page.paragraphs.forEach((paragraph,paragraphIndex)=>{
+   const heading=/^(cap[ií]tulo|parte|introdu[cç][aã]o|pref[aá]cio|conclus[aã]o|ap[eê]ndice|ep[ií]logo|pr[oó]logo)\\b/i.test(paragraph)||(paragraph.length<92&&paragraph===paragraph.toLocaleUpperCase("pt-BR")&&/[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ]/.test(paragraph));
+   const node=document.createElement(heading?"h2":"p");
+   node.textContent=paragraph;
+   if(heading)node.className="reflow-heading";
+   section.appendChild(node);
+  });
+  article.appendChild(section);
+ });
+}
 async function openReader(b){
  currentBook=b;
  readerZoom=1;
  $("readerZoomValue").textContent="100%";
  closeDetails();
  const reader=$("reader");
-  if(!reader){console.error("Leitor não encontrado no HTML.");return;}
-  reader.classList.add("is-open");
+ if(!reader){console.error("Leitor não encontrado no HTML.");return;}
+ reader.classList.add("is-open");
  document.body.style.overflow="hidden";
  if(reader.requestFullscreen){reader.requestFullscreen().catch(()=>{});}
  $("readerTitle").textContent=b.title;
  $("readerLoading").hidden=false;
- $("readerLoading").textContent="Abrindo o documento original...";
+ $("readerLoading").textContent="Extraindo e organizando o texto para leitura...";
  $("readerEbook").innerHTML="";
- $("readerStatus").textContent="Exibindo as páginas originais do PDF, sem alterar o texto.";
+ $("readerStatus").textContent="Preparando o livro para leitura.";
  pageNum=1;
  try{
   pdfDoc=await loadDocument(b);
   const saved=Number(localStorage.getItem("dgm-reading-"+b.id)||1);
+  if(b.id==="psicologia-financeira"){
+   const extractedPages=[];
+   for(let n=1;n<=pdfDoc.numPages;n++){
+    const page=await pdfDoc.getPage(n);
+    const content=await page.getTextContent();
+    extractedPages.push({page:n,paragraphs:organizePdfText(content)});
+   }
+   if(extractedTextLooksReadable(extractedPages)){
+    reader.classList.add("is-reflowable");
+    renderReflowedBook(extractedPages);
+    $("readerLoading").hidden=true;
+    $("readerStatus").textContent="Leitura adaptável · texto extraído do PDF · "+pdfDoc.numPages+" páginas de origem. Confira o conteúdo com o PDF original.";
+    const target=$("ebook-page-"+saved);
+    if(target)target.scrollIntoView({block:"start"});
+    updateEbookProgress();
+    return;
+   }
+   $("readerStatus").textContent="A extração automática encontrou texto insuficiente ou possivelmente embaralhado. Mantivemos a leitura fiel ao PDF original para não exibir conteúdo incorreto.";
+  }
+  reader.classList.remove("is-reflowable");
   const pages=[];
   for(let n=1;n<=pdfDoc.numPages;n++){
    const page=await pdfDoc.getPage(n);
    const viewport=page.getViewport({scale:1});
    pages.push({page:n,width:viewport.width,height:viewport.height});
   }
-  // A Psicologia Financeira mantém a diagramação fiel ao PDF original.
-  // O modo de texto refluível foi desativado porque a extração altera espaçamentos,
-  // quebras de linha e a organização visual do livro.
-  reader.classList.remove("is-reflowable");
   $("readerEbook").innerHTML=pages.map(p=>'<section class="ebook-source-page original-pdf-page" id="ebook-page-'+p.page+'" data-page="'+p.page+'"><canvas class="original-pdf-canvas" aria-label="Página '+p.page+' do documento original"></canvas></section>').join("");
   $("readerLoading").hidden=true;
   const renderOriginalPage=async p=>{
@@ -529,7 +573,7 @@ async function openReader(b){
    const target=$("ebook-page-"+saved);
    if(target){target.scrollIntoView({block:"start"});await renderVisible();}
   }
-  $("readerStatus").textContent="PDF original · "+pdfDoc.numPages+" páginas · conteúdo e diagramação preservados.";
+  if(b.id!=="psicologia-financeira")$("readerStatus").textContent="PDF original · "+pdfDoc.numPages+" páginas · conteúdo e diagramação preservados.";
   updateEbookProgress();
  }catch(err){
   $("readerLoading").hidden=false;
