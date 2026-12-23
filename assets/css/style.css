@@ -2897,3 +2897,7 @@ body.dgm-library{background:var(--book-bg);color:var(--book-ink);min-height:100v
 @media(max-width:1050px){.lib-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:800px){.lib-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.lib-cover{height:190px}}
 @media(max-width:650px){.lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lib-cover{height:clamp(145px,42vw,190px);padding:7px}.lib-card-body{padding:9px}.lib-card h3{font-size:12px}.lib-card-foot{font-size:9px;flex-wrap:wrap;gap:5px}.lib-pagination{gap:10px;font-size:11px;padding-top:22px}.lib-pagination button{padding:9px 10px}}
+
+
+/* Catálogo em quatro colunas, com livros organizados alfabeticamente pelo título */
+@media(min-width:801px){.lib-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
