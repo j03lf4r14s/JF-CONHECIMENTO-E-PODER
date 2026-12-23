@@ -310,23 +310,29 @@ function setupCatalogFilters(){
  $("categoryFilter").addEventListener("change",()=>renderGrid($("bookSearch").value));
  $("authorFilter").addEventListener("change",()=>renderGrid($("bookSearch").value));
 }
-function renderGrid(filter=""){
+function renderGrid(filter="",requestedPage=1){
  const q=filter.trim().toLocaleLowerCase("pt-BR");
  const audience=$("audienceFilter").value;
  const category=$("categoryFilter").value;
  const author=$("authorFilter").value;
  const list=books.filter(b=>(!audience||b.audience===audience)&&(!category||b.category===category)&&(!author||b.author===author)&&(b.title+" "+b.author+" "+b.category+" "+b.audience).toLocaleLowerCase("pt-BR").includes(q));
- $("catalogCount").textContent=list.length+" de "+books.length+" livros";
+ const pageSize=20,totalPages=Math.max(1,Math.ceil(list.length/pageSize));
+ const page=Math.min(Math.max(1,Number(requestedPage)||1),totalPages);
+ const startIndex=(page-1)*pageSize,pageBooks=list.slice(startIndex,startIndex+pageSize);
+ $("catalogCount").textContent=list.length?("Mostrando "+(startIndex+1)+"–"+Math.min(startIndex+pageSize,list.length)+" de "+list.length+" livros"):"0 livros encontrados";
  if(!list.length){grid.innerHTML='<div class="lib-empty">Nenhum livro encontrado com esses filtros.</div>';return}
- const audiences=["Infantil e juvenil","Adulto"].filter(value=>list.some(book=>book.audience===value));
- grid.innerHTML=audiences.map(audienceName=>{
-  const audienceBooks=list.filter(book=>book.audience===audienceName);
+ const audiences=["Infantil e juvenil","Adulto"].filter(value=>pageBooks.some(book=>book.audience===value));
+ const sections=audiences.map(audienceName=>{
+  const audienceBooks=pageBooks.filter(book=>book.audience===audienceName);
   const authors=new Map();
   audienceBooks.forEach(book=>{if(!authors.has(book.author))authors.set(book.author,[]);authors.get(book.author).push(book)});
   const authorSections=[...authors.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt-BR")).map(([name,items])=>'<section class="lib-author-group"><div class="lib-author-heading"><h3>'+escapeHtml(name)+'</h3><span>'+items.length+(items.length===1?' livro':' livros')+'</span></div><div class="lib-grid">'+items.map(cardMarkup).join("")+'</div></section>').join("");
   return '<section class="lib-audience-section"><div class="lib-audience-heading"><h2>'+audienceName+'</h2><span>'+audienceBooks.length+(audienceBooks.length===1?' livro':' livros')+'</span></div>'+authorSections+'</section>';
  }).join("");
- list.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');if(!el)return;el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});scheduleCover(b,$("cover-"+b.id));});
+ const pagination=totalPages>1?'<nav class="lib-pagination" aria-label="Paginação do catálogo"><button type="button" data-page="'+(page-1)+'" '+(page===1?'disabled':'')+'>‹ Anterior</button><span>Página <strong>'+page+'</strong> de '+totalPages+'</span><button type="button" data-page="'+(page+1)+'" '+(page===totalPages?'disabled':'')+'>Próxima ›</button></nav>':'';
+ grid.innerHTML=sections+pagination;
+ grid.querySelectorAll(".lib-pagination button").forEach(button=>button.addEventListener("click",()=>{renderGrid($("bookSearch").value,Number(button.dataset.page));$("libLetterRain")?.scrollIntoView({behavior:"smooth",block:"start"});}));
+ pageBooks.forEach(b=>{const el=document.querySelector('[data-book="'+b.id+'"]');if(!el)return;el.addEventListener("click",()=>showDetails(b));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showDetails(b)}});scheduleCover(b,$("cover-"+b.id));});
 }
 async function getPdfJs(){if(pdfjs)return pdfjs;pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return pdfjs}
 async function loadDocument(b){const lib=await getPdfJs();return lib.getDocument({url:b.file,disableAutoFetch:false,disableStream:false,disableRange:false,rangeChunkSize:65536}).promise}
