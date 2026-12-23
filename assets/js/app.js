@@ -478,6 +478,35 @@ async function openReader(b){
    const viewport=page.getViewport({scale:1});
    pages.push({page:n,width:viewport.width,height:viewport.height});
   }
+  // Piloto Kindle: somente A Psicologia Financeira usa texto refluível.
+  // Os demais livros continuam no modo de páginas originais do PDF.
+  if(b.id==="psicologia-financeira"){
+   const sections=[];
+   let hasExtractableText=false;
+   for(let n=1;n<=pdfDoc.numPages;n++){
+    const page=await pdfDoc.getPage(n);
+    const content=await page.getTextContent();
+    const paragraphs=organizePdfText(content);
+    if(paragraphs.length)hasExtractableText=true;
+    sections.push('<section class="ebook-source-page reflow-page" id="ebook-page-'+n+'" data-page="'+n+'">'+paragraphs.map(p=>'<p>'+escapeHtml(p)+'</p>').join("")+'</section>');
+   }
+   if(hasExtractableText){
+    reader.classList.add("is-reflowable");
+    $("readerEbook").innerHTML=sections.join("");
+    $("readerLoading").hidden=true;
+    $("readerStatus").textContent="Modo Kindle · texto adaptável · "+pdfDoc.numPages+" páginas de origem.";
+    $("readerEbook").style.setProperty("--reading-size",localStorage.getItem("dgm-font-size")||"21px");
+    $("readerStage").onscroll=updateEbookProgress;
+    if(saved>1){
+     const target=$("ebook-page-"+saved);
+     if(target)target.scrollIntoView({block:"start"});
+    }
+    updateEbookProgress();
+    return;
+   }
+   $("readerStatus").textContent="Este PDF não possui texto selecionável. Exibindo páginas originais.";
+  }
+  reader.classList.remove("is-reflowable");
   $("readerEbook").innerHTML=pages.map(p=>'<section class="ebook-source-page original-pdf-page" id="ebook-page-'+p.page+'" data-page="'+p.page+'"><canvas class="original-pdf-canvas" aria-label="Página '+p.page+' do documento original"></canvas></section>').join("");
   $("readerLoading").hidden=true;
   const renderOriginalPage=async p=>{
@@ -618,7 +647,7 @@ async function searchInsideBook(){
   else $("readerStatus").textContent="Nenhuma ocorrência encontrada. Alguns PDFs digitalizados como imagem não possuem texto pesquisável.";
  }catch(err){$("readerStatus").textContent="Não foi possível pesquisar neste documento.";console.error(err)}
 }
-function closeReader(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});if(pageObserver)pageObserver.disconnect();const reader=$("reader");if(reader)reader.classList.remove("is-open");document.body.style.overflow="";pdfDoc=null;renderedPages.clear();pageTextCache.clear()}
+function closeReader(){$("reader").classList.remove("is-reflowable");if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});if(pageObserver)pageObserver.disconnect();const reader=$("reader");if(reader)reader.classList.remove("is-open");document.body.style.overflow="";pdfDoc=null;renderedPages.clear();pageTextCache.clear()}
 $("bookSearch").addEventListener("input",e=>renderGrid(e.target.value));
 $("closeModal").addEventListener("click",closeDetails);$("bookModal").addEventListener("click",e=>{if(e.target===$("bookModal"))closeDetails()});
 $("readBook").addEventListener("click",()=>currentBook&&openReader(currentBook));
