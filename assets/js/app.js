@@ -583,7 +583,7 @@ async function openReader(b){
  }
 }
 function setReaderZoom(nextZoom){
- readerZoom=Math.max(.7,Math.min(2.2,Math.round(nextZoom*10)/10));
+ readerZoom=Math.max(.7,Math.min(3,Math.round(nextZoom*10)/10));
  $("readerZoomValue").textContent=Math.round(readerZoom*100)+"%";
  const stage=$("readerStage");
  [...$("readerEbook").querySelectorAll(".original-pdf-page")].forEach(el=>{
@@ -596,6 +596,9 @@ function setReaderZoom(nextZoom){
   const canvas=el.querySelector("canvas");
   if(canvas){canvas.width=0;canvas.height=0;canvas.style.width="";canvas.style.height="";}
  });
+ if($( "reader" ).classList.contains("is-reflowable")){
+  $("readerEbook").style.setProperty("--reading-size",(21*readerZoom)+"px");
+ }
  stage.dispatchEvent(new Event("scroll"));
 }
 function setReaderFont(size){const safe=Math.max(15,Math.min(30,size));$("readerEbook").style.setProperty("--reading-size",safe+"px");localStorage.setItem("dgm-font-size",String(safe))}
@@ -681,7 +684,19 @@ $("fontDown").addEventListener("click",()=>setReaderFont(parseFloat(getComputedS
 $("fontUp").addEventListener("click",()=>setReaderFont(parseFloat(getComputedStyle($("readerEbook")).fontSize)+1));
 $("themeLight").addEventListener("click",()=>setReaderTheme("light"));$("themeSepia").addEventListener("click",()=>setReaderTheme("sepia"));$("themeDark").addEventListener("click",()=>setReaderTheme("dark"));
 $("readerStage").addEventListener("scroll",updateEbookProgress);
-document.addEventListener("keydown",e=>{const reader=$("reader");if(reader&&reader.classList.contains("is-open")){if(e.key==="Escape")closeReader()}else if(e.key==="Escape")closeDetails()});
+document.addEventListener("keydown",e=>{
+ const reader=$("reader");
+ if(reader&&reader.classList.contains("is-open")){
+  if(e.key==="Escape"){closeReader();return;}
+  const target=e.target;
+  const typing=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName));
+  if(!typing&&(e.key==="ArrowDown"||e.key==="ArrowUp")){
+   e.preventDefault();
+   const stage=$("readerStage");
+   stage.scrollBy({top:e.key==="ArrowDown"?Math.max(90,stage.clientHeight*.22):-Math.max(90,stage.clientHeight*.22),behavior:"smooth"});
+  }
+ }else if(e.key==="Escape")closeDetails();
+});
 $("reader").dataset.theme=localStorage.getItem("dgm-reading-theme")||"dark";
 // Efeito parallax suave no fundo do catálogo durante a rolagem
 $("bookTotal").textContent=String(books.length).padStart(2,"0");
