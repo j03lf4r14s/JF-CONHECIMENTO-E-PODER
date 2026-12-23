@@ -485,6 +485,7 @@ async function openReader(b){
  currentBook=b;
  readerZoom=window.matchMedia("(max-width: 650px)").matches?1:2;
  $("readerZoomValue").textContent=Math.round(readerZoom*100)+"%";
+ $("readerEbook").style.setProperty("--reading-size",(21*readerZoom)+"px");
  closeDetails();
  const reader=$("reader");
  if(!reader){console.error("Leitor não encontrado no HTML.");return;}
